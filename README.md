@@ -4,7 +4,7 @@ Jobs adds structured job listings and private applications to Shopclass classifi
 
 ## Requirements
 
-- Shopclass 7.1.8 or later in classifieds mode
+- Shopclass 7.2.0 or later in classifieds mode
 - PHP 8.2 or later with Fileinfo
 - A theme that renders listing hooks and custom routes. Careers includes dedicated layouts.
 

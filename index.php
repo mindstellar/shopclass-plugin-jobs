@@ -6,7 +6,7 @@ Version: 1.0.0
 Author: Mindstellar
 Author URI: https://mindstellar.com
 Short Name: jobs
-Requires Shopclass: 7.1.8
+Requires Shopclass: 7.2.0
 Requires PHP: 8.2
 Modes: classifieds
 */
