@@ -96,15 +96,30 @@ final class JobDetails
         }
     }
 
+    public static function amount(int $micros, string $symbol, int $decimals): string
+    {
+        $text = Money::display($micros, $symbol, $decimals);
+        $whole = intdiv($micros, Money::MICROS);
+        if ($whole < 1000 || (string) osc_locale_thousands_sep() !== '') {
+            return $text;
+        }
+
+        // Some language packs ship without a thousands separator.
+        $separator = osc_locale_dec_point() === ',' ? '.' : ',';
+
+        return str_replace((string) $whole, number_format($whole, 0, '', $separator), $text);
+    }
+
     public static function read(array $row): array
     {
         $currency = $row['s_currency'];
-        $money = CurrencyService::make();
+        $symbol = CurrencyService::make()->symbol($currency);
+        $decimals = Money::decimals($currency);
         $low = (int) $row['i_low'];
         $high = (int) $row['i_high'];
-        $pay = $money->money($low, $currency);
+        $pay = self::amount($low, $symbol, $decimals);
         if ($low !== $high) {
-            $pay .= ' – ' . $money->money($high, $currency);
+            $pay .= ' – ' . self::amount($high, $symbol, $decimals);
         }
 
         return [
@@ -112,8 +127,8 @@ final class JobDetails
             'type'       => $row['s_type'],
             'unit'       => $row['s_unit'],
             'currency'   => $currency,
-            'low'        => Money::fromMicros($low, Money::decimals($currency)),
-            'high'       => Money::fromMicros($high, Money::decimals($currency)),
+            'low'        => Money::fromMicros($low, $decimals),
+            'high'       => Money::fromMicros($high, $decimals),
             'deadline'   => $row['d_deadline'],
             'tasks'      => $row['s_tasks'],
             'skills'     => $row['s_skills'],

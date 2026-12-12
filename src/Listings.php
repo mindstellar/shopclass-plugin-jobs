@@ -252,11 +252,12 @@ final class Listings
     {
         foreach (self::choices() as $name => [$label, $options]) {
             if ($name === 'jobPay') {
-                $money = CurrencyService::make();
+                $symbol = CurrencyService::make()->symbol(JobDetails::currency());
+                $decimals = Money::decimals(JobDetails::currency());
                 foreach ($options as $key => [$unit, $minimum]) {
                     $options[$key] = sprintf(
                         __('%1$s+ / %2$s', 'jobs'),
-                        $money->money(Money::toMicros($minimum), JobDetails::currency()),
+                        JobDetails::amount(Money::toMicros($minimum), $symbol, $decimals),
                         JobDetails::units()[$unit]
                     );
                 }

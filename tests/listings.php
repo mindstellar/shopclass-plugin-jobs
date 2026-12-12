@@ -25,6 +25,21 @@ function __(string $message, string $domain): string
     return $message;
 }
 
+function _osc_user_locale_row(): array
+{
+    return $GLOBALS['testLocale'];
+}
+
+function osc_locale_thousands_sep(): string
+{
+    return _osc_user_locale_row()['s_thousands_sep'];
+}
+
+function osc_locale_dec_point(): string
+{
+    return _osc_user_locale_row()['s_dec_point'];
+}
+
 function osc_currency(): string
 {
     return 'USD';
@@ -38,6 +53,21 @@ function check(bool $passed, string $message): void
 }
 
 Listings::register();
+
+$testLocale = [
+    'pk_c_code' => 'en_US',
+    's_thousands_sep' => '',
+    's_dec_point' => '.',
+    's_currency_format' => '{CURRENCY}{NUMBER}',
+];
+check(JobDetails::amount(108000000000, '$', 2) === '$108,000', 'Missing salary grouping');
+check(JobDetails::amount(24750000, '$', 2) === '$24.75', 'Hourly rate lost its cents');
+$testLocale['s_currency_format'] = '{NUMBER} {CURRENCY}';
+$testLocale['s_dec_point'] = ',';
+check(JobDetails::amount(12750500000, '€', 2) === '12.750,50 €', 'Decimal comma lost');
+$testLocale['s_thousands_sep'] = ' ';
+check(JobDetails::amount(12750500000, '€', 2) === '12 750,50 €', 'Custom salary grouping lost');
+
 $job = [
     'mode'     => 'Hybrid',
     'type'     => 'Part-time',
