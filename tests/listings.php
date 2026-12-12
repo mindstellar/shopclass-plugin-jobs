@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+use mindstellar\jobs\JobDetails;
+use mindstellar\jobs\Listings;
+use mindstellar\search\AlertEnvelope;
+
+if (PHP_SAPI !== 'cli') {
+    exit;
+}
+
+$shopclass = getenv('SHOPCLASS_ROOT') ?: dirname(__DIR__, 2) . '/shopclass';
+if (!is_file($shopclass . '/oc-includes/vendor/autoload.php')) {
+    $shopclass = dirname(__DIR__, 4);
+}
+require $shopclass . '/oc-includes/vendor/autoload.php';
+require $shopclass . '/oc-includes/osclass/helpers/hSanitize.php';
+require $shopclass . '/oc-includes/osclass/helpers/hPlugins.php';
+require dirname(__DIR__) . '/src/JobDetails.php';
+require dirname(__DIR__) . '/src/Listings.php';
+
+function __(string $message, string $domain): string
+{
+    return $message;
+}
+
+function osc_currency(): string
+{
+    return 'USD';
+}
+
+function check(bool $passed, string $message): void
+{
+    if (!$passed) {
+        throw new RuntimeException($message);
+    }
+}
+
+Listings::register();
+$job = [
+    'mode'     => 'Hybrid',
+    'type'     => 'Part-time',
+    'low'      => '24.75',
+    'high'     => '35',
+    'unit'     => 'hour',
+    'deadline' => date('Y-m-d'),
+    'tasks'    => "Work with drivers\nPlan shifts",
+    'skills'   => 'Team leadership',
+];
+
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_POST['job'] = $job + ['currency' => 'EUR'];
+Params::init();
+$prepared = osc_apply_filter('item_prepare_data', []);
+check($prepared === ['job' => JobDetails::fields($job)], 'Only known fields should be accepted');
+check(osc_apply_filter('pre_item_add_error', '', $prepared) === '', 'The whole deadline day should be open');
+check(Listings::validate("Other error\n", $prepared) === "Other error\n", 'Core errors should be kept');
+check(Listings::validate('', []) === '', 'A non-job update should be unaffected');
+foreach ([
+    ['deadline' => date('Y-m-d', strtotime('yesterday'))],
+    ['deadline' => '2030-02-29'],
+    ['deadline' => '2031-2-3'],
+    ['mode' => 'any'],
+    ['type' => 'unknown'],
+    ['unit' => 'week'],
+    ['low' => ['2']],
+    ['low' => '0'],
+    ['low' => '12.345'],
+    ['high' => '1e4'],
+    ['high' => '10'],
+    ['tasks' => str_repeat('A', JobDetails::MAX_TEXT + 1)],
+    ['skills' => ' '],
+] as $change) {
+    $fields = JobDetails::fields($change + $job);
+    check(osc_apply_filter('pre_item_edit_error', '', ['job' => $fields]) !== '', 'Accepted invalid ' . key($change));
+}
+
+$filters = ['jobMode' => 'Hybrid', 'jobType' => 'Contract', 'jobPay' => 'hour-30', 'jobAge' => '7'];
+$envelope = AlertEnvelope::fromValues(['sPattern' => 'Nurse'], $filters);
+check(AlertEnvelope::validate($envelope) == ['sPattern' => 'Nurse'] + $filters, 'Dropped a saved alert criterion');
+check(Listings::alertParams([], [
+    'jobAge' => ['7'],
+    'jobType' => 'Training',
+    'jobPay' => 'hour-1',
+    'jobMode' => 'Everywhere',
+]) === [], 'Unrecognized filter accepted');
+
+define('ABS_PATH', $shopclass . '/');
+$job['tasks'] = '</textarea><b>Text</b>';
+$currency = 'USD';
+$symbol = '$';
+$minDate = date('Y-m-d');
+ob_start();
+require dirname(__DIR__) . '/views/listing-form.php';
+$html = ob_get_clean();
+check(substr_count($html, '</textarea>') === 2, 'Tasks escaped their input');
+check(str_contains($html, 'value="Hybrid" selected'), 'Missing workplace on edit');
+check(str_contains($html, 'value="24.75"'), 'Cents lost on edit');
+
+define('CAREERS_THEME', true);
+$_POST = ['action' => 'item_add_post'];
+Params::init();
+check(Listings::validate('', Listings::prepare([])) !== '', 'Missing job fields should fail validation');
+
+echo "Job fields, application deadlines and alert filters passed.\n";

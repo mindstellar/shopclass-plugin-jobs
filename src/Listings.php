@@ -1,0 +1,328 @@
+<?php
+
+/*
+ * This file is part of the Jobs plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\jobs;
+
+use InvalidArgumentException;
+use mindstellar\currency\CurrencyService;
+use mindstellar\currency\Money;
+use mindstellar\database\Db;
+use Params;
+use Search;
+use Session;
+
+final class Listings
+{
+    public const TABLE = 't_jobs_listing';
+
+    /** @var array<int,array> Includes misses to keep a page of older listings to one query. */
+    private static array $cache = [];
+
+    /** The fields that passed the current listing's validation. */
+    private static ?array $pending = null;
+
+    public static function register(): void
+    {
+        osc_add_hook('item_form', [self::class, 'form']);
+        osc_add_hook('item_edit', [self::class, 'form']);
+        osc_add_filter('item_prepare_data', [self::class, 'prepare']);
+        osc_add_filter('pre_item_add_error', [self::class, 'validate']);
+        osc_add_filter('pre_item_edit_error', [self::class, 'validate']);
+        osc_add_hook('posted_item', [self::class, 'persist']);
+        osc_add_hook('edited_item', [self::class, 'persist']);
+        osc_add_hook('item_expiration_updated', [self::class, 'held']);
+        osc_add_hook('after_delete_item', static function ($id): void {
+            unset(self::$cache[(int) $id]);
+        });
+
+        osc_add_hook('search_conditions', [self::class, 'conditions']);
+        osc_add_filter('alert_search_params', [self::class, 'alertParams']);
+        osc_add_hook('search_form', static function (): void {
+            if (!defined('CAREERS_THEME')) {
+                self::filters();
+            }
+        });
+        osc_add_hook('item_detail', [self::class, 'details']);
+        osc_add_hook('header', static function (): void {
+            if (osc_is_ad_page() || osc_is_publish_page() || osc_is_edit_page() || osc_is_search_page()) {
+                osc_enqueue_style('jobs-listings', osc_plugin_url(dirname(__DIR__) . '/index.php') . 'assets/listings.css');
+            }
+        }, 1);
+    }
+
+    public static function uninstall(): void
+    {
+        Db::execute('DROP TABLE IF EXISTS ' . DB_TABLE_PREFIX . self::TABLE);
+        self::$cache = [];
+    }
+
+    public static function prime(array $ids): void
+    {
+        $missing = [];
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            if ($id > 0 && !isset(self::$cache[$id])) {
+                $missing[$id] = $id;
+            }
+        }
+        if (!$missing) {
+            return;
+        }
+        $marks = implode(',', array_fill(0, count($missing), '?'));
+        $rows = Db::select(
+            'SELECT * FROM ' . DB_TABLE_PREFIX . self::TABLE . ' WHERE fk_i_item_id IN (' . $marks . ')',
+            array_values($missing)
+        );
+        self::$cache += array_fill_keys($missing, []);
+        foreach ($rows as $row) {
+            self::$cache[(int) $row['fk_i_item_id']] = JobDetails::read($row);
+        }
+    }
+
+    public static function get(int $itemId): array
+    {
+        self::prime([$itemId]);
+
+        return self::$cache[$itemId] ?? [];
+    }
+
+    /** Core handles visibility. A deadline includes the entire day in the site's time zone. */
+    public static function isOpen(int $itemId): bool
+    {
+        $deadline = self::get($itemId)['deadline'] ?? '';
+
+        return $deadline === '' || $deadline >= date('Y-m-d');
+    }
+
+    public static function prepare(array $item): array
+    {
+        $required = defined('CAREERS_THEME') && Params::getParamString('action') === 'item_add_post';
+        if (($required || Params::existParam('job')) && Params::getServerParam('REQUEST_METHOD') === 'POST') {
+            $item['job'] = JobDetails::fields(Params::getParamArray('job', false, true, false));
+        }
+
+        return $item;
+    }
+
+    public static function validate(string $errors, array $item): string
+    {
+        self::$pending = null;
+        if (!isset($item['job'])) {
+            return $errors;
+        }
+
+        $id = (int) ($item['idItem'] ?? 0);
+        $stored = self::get($id);
+        $currency = $stored['currency'] ?? JobDetails::currency();
+        $job = $item['job'];
+        try {
+            JobDetails::validate($job, $currency);
+        } catch (InvalidArgumentException $error) {
+            return $errors . $error->getMessage() . PHP_EOL;
+        }
+        if ($job['deadline'] < date('Y-m-d') && $job['deadline'] !== ($stored['deadline'] ?? '')) {
+            return $errors . __('Choose today or a later application deadline.', 'jobs') . PHP_EOL;
+        }
+        if ($errors === '') {
+            self::$pending = [
+                'id'       => $id,
+                'owner'    => (int) ($item['userId'] ?? 0),
+                'job'      => $job,
+                'currency' => $currency,
+            ];
+        }
+
+        return $errors;
+    }
+
+    /** Held posts get their initial expiration now, but posted_item only runs after payment. */
+    public static function held(int $id): void
+    {
+        if (self::$pending === null || self::$pending['id'] !== 0 || !osc_billing_pay_at_post()) {
+            return;
+        }
+        $held = Db::scalar(
+            'SELECT 1 FROM ' . DB_TABLE_PREFIX . 't_item WHERE pk_i_id = ? AND fk_i_user_id = ? AND dt_first_pub_date IS NULL',
+            [$id, self::$pending['owner']]
+        );
+        if ($held) {
+            self::persist(['pk_i_id' => $id]);
+        }
+    }
+
+    public static function persist(array $item): void
+    {
+        $id = (int) ($item['pk_i_id'] ?? 0);
+        $pending = self::$pending;
+        if ($pending === null || !$id || ($pending['id'] && $pending['id'] !== $id)) {
+            return;
+        }
+        self::$pending = null;
+        self::write($id, $pending['job'], $pending['currency']);
+    }
+
+    /** For programmatic imports, including archived jobs. */
+    public static function save(int $id, array $data): void
+    {
+        $job = JobDetails::fields($data);
+        $currency = JobDetails::currency();
+        JobDetails::validate($job, $currency);
+        self::write($id, $job, $currency);
+        osc_invalidate_search_cache();
+    }
+
+    private static function write(int $id, array $job, string $currency): void
+    {
+        Db::execute(
+            'INSERT INTO ' . DB_TABLE_PREFIX . self::TABLE .
+            ' (fk_i_item_id, s_mode, s_type, s_unit, s_currency, i_low, i_high, d_deadline, s_tasks, s_skills)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+             s_mode = VALUES(s_mode), s_type = VALUES(s_type), s_unit = VALUES(s_unit), s_currency = VALUES(s_currency),
+             i_low = VALUES(i_low), i_high = VALUES(i_high), d_deadline = VALUES(d_deadline),
+             s_tasks = VALUES(s_tasks), s_skills = VALUES(s_skills)',
+            [
+                $id, $job['mode'], $job['type'], $job['unit'], $currency,
+                Money::toMicros($job['low']), Money::toMicros($job['high']),
+                $job['deadline'], $job['tasks'], $job['skills'],
+            ]
+        );
+        unset(self::$cache[$id]);
+    }
+
+    public static function form($categoryId = null, $itemId = 0): void
+    {
+        $job = self::get((int) $itemId);
+        $currency = $job['currency'] ?? JobDetails::currency();
+        $symbol = CurrencyService::make()->symbol($currency);
+        $minDate = min($job['deadline'] ?? date('Y-m-d'), date('Y-m-d'));
+        $form = Session::getInstance()->_getForm('job');
+        if (is_array($form) && (int) Session::getInstance()->_getForm('idItem') === (int) $itemId) {
+            $job = JobDetails::fields($form);
+        }
+        require dirname(__DIR__) . '/views/listing-form.php';
+    }
+
+    public static function details(): void
+    {
+        if (defined('CAREERS_THEME')) {
+            return;
+        }
+        $item = osc_item();
+        if (is_array($item) && !empty($item['pk_i_id'])) {
+            $job = self::get((int) $item['pk_i_id']);
+            if ($job) {
+                require dirname(__DIR__) . '/views/listing-details.php';
+            }
+        }
+    }
+
+    private static function choices(): array
+    {
+        $pay = [];
+        foreach (['year' => [50000, 75000, 100000], 'hour' => [20, 30, 40]] as $unit => $amounts) {
+            foreach ($amounts as $minimum) {
+                $pay[$unit . '-' . $minimum] = [$unit, $minimum];
+            }
+        }
+
+        return [
+            'jobMode' => [__('Workplace', 'jobs'), JobDetails::modes()],
+            'jobType' => [__('Job type', 'jobs'), JobDetails::types()],
+            'jobPay'  => [__('Pay', 'jobs'), $pay],
+            'jobAge'  => [__('Date posted', 'jobs'), [
+                1  => __('Last 24 hours', 'jobs'),
+                7  => __('Last 7 days', 'jobs'),
+                30 => __('Last 30 days', 'jobs'),
+            ]],
+        ];
+    }
+
+    public static function filters(): void
+    {
+        foreach (self::choices() as $name => [$label, $options]) {
+            if ($name === 'jobPay') {
+                $money = CurrencyService::make();
+                foreach ($options as $key => [$unit, $minimum]) {
+                    $options[$key] = sprintf(
+                        __('%1$s+ / %2$s', 'jobs'),
+                        $money->money(Money::toMicros($minimum), JobDetails::currency()),
+                        JobDetails::units()[$unit]
+                    );
+                }
+            }
+            $selected = Params::getParamString($name);
+            require dirname(__DIR__) . '/views/listing-filter.php';
+        }
+    }
+
+    public static function alertParams(array $params, array $request): array
+    {
+        foreach (self::choices() as $key => [, $options]) {
+            $value = $request[$key] ?? '';
+            if (is_scalar($value) && isset($options[(string) $value])) {
+                $params[$key] = (string) $value;
+            }
+        }
+
+        return $params;
+    }
+
+    /** Use a qualified id column from the calling query, such as i.pk_i_id. */
+    public static function openCondition(string $itemIdColumn): array
+    {
+        if (!preg_match('/^[a-zA-Z0-9_]+\.[a-zA-Z0-9_]+$/D', $itemIdColumn)) {
+            throw new InvalidArgumentException('Expected a qualified item id column.');
+        }
+
+        return [
+            'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
+            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn . ' AND closed.d_deadline < ?)',
+            [date('Y-m-d')],
+        ];
+    }
+
+    public static function onlyOpen(Search $search): void
+    {
+        $search->addCondition(...self::openCondition(DB_TABLE_PREFIX . 't_item.pk_i_id'));
+    }
+
+    public static function conditions(array $params, Search $search): void
+    {
+        $values = self::alertParams([], $params);
+        $item = DB_TABLE_PREFIX . 't_item';
+        if (isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
+            $search->addJoinTable('jobs', DB_TABLE_PREFIX . self::TABLE . ' jobs', 'jobs.fk_i_item_id = ' . $item . '.pk_i_id', 'INNER');
+            $search->addCondition('jobs.d_deadline >= ?', [date('Y-m-d')]);
+        } else {
+            self::onlyOpen($search);
+        }
+        if (isset($values['jobMode'])) {
+            $search->addCondition('jobs.s_mode = ?', [$values['jobMode']]);
+        }
+        if (isset($values['jobType'])) {
+            $search->addCondition('jobs.s_type = ?', [$values['jobType']]);
+        }
+        if (isset($values['jobPay'])) {
+            [$unit, $amount] = explode('-', $values['jobPay']);
+            $search->addCondition(
+                'jobs.s_currency = ? AND jobs.s_unit = ? AND jobs.i_low >= ?',
+                [JobDetails::currency(), $unit, Money::toMicros($amount)]
+            );
+        }
+        if (isset($values['jobAge'])) {
+            $from = date('Y-m-d H:i:00', time() - (int) $values['jobAge'] * 86400);
+            $search->addCondition($item . '.dt_first_pub_date >= ?', [$from]);
+        }
+    }
+}
