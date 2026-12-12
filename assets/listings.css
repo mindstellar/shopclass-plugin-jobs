@@ -1,0 +1,55 @@
+.jobs-fields,
+.jobs-fields .field,
+.jobs-fields .trio {
+    display: grid;
+    min-width: 0;
+    gap: .45rem;
+}
+
+.jobs-fields {
+    gap: 1.25rem;
+}
+
+.jobs-fields .trio {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: end;
+    gap: 1rem;
+}
+
+.jobs-fields .jobs-pay {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(.5rem, 2.25vw, 1rem);
+}
+
+.jobs-fields :is(input, select, textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+}
+
+.jobs-fields .jobs-pay .field {
+    overflow-wrap: anywhere;
+}
+
+.jobs-filter select {
+    max-width: 100%;
+}
+
+.jobs-details {
+    padding-block: 1.5rem;
+    overflow-wrap: anywhere;
+}
+
+.jobs-details h3 {
+    margin-block: 1.25rem .5rem;
+}
+
+.jobs-details .jobs-cta {
+    display: inline-block;
+    margin-top: .75rem;
+    padding: .75rem 1.25rem;
+    background: var(--color-primary, #164f86);
+    color: var(--color-on-primary, #fff);
+    border-radius: .45rem;
+    font-weight: 650;
+}
