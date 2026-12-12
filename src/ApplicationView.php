@@ -74,8 +74,8 @@ final class ApplicationView
 
     public static function rows(array $rows, bool $employer): void
     {
-        if (!$employer && function_exists('careers_avatars')) {
-            careers_avatars(array_column($rows, 'fk_i_employer_id'));
+        if (!$employer) {
+            (new \mindstellar\user\UserQuery())->primeAvatars(array_column($rows, 'fk_i_employer_id'));
         }
         require dirname(__DIR__) . '/views/rows.php';
     }

@@ -42,6 +42,13 @@ final class ApplicationActions
         };
         try {
             switch ($action) {
+                case 'close':
+                case 'reopen':
+                    if (!Listings::setClosed($id, $user, $action === 'close')) {
+                        throw new DomainException(__('This job could not be updated. Check the application deadline.', 'jobs'));
+                    }
+                    osc_add_flash_ok_message($action === 'close' ? __('Applications closed.', 'jobs') : __('Job reopened.', 'jobs'));
+                    break;
                 case 'apply':
                     $sent = self::apply($id, $user);
                     $back = Applications::url('application', $sent);
@@ -83,13 +90,13 @@ final class ApplicationActions
     private static function apply(int $id, int $user): int
     {
         $item = Applications::opening($id, $user);
-        if (!$item) {
+        if (!$item || (int) $item['fk_i_user_id'] !== Params::getParamInt('employer')) {
             throw new DomainException(__('This job is no longer accepting applications.', 'jobs'));
         }
         $name = trim(Params::getParamString('name'));
-        $email = trim(Params::getParamString('email'));
+        $email = Params::getParamEmail('email');
         $note = trim(Params::getParamString('note'));
-        if ($name === '' || mb_strlen($name) > 100 || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($name === '' || mb_strlen($name) > 100 || strlen($email) > 254 || $email === '') {
             throw new DomainException(__('Enter a name and a valid email address.', 'jobs'));
         }
         if (mb_strlen($note) > 5000) {

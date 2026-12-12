@@ -27,23 +27,28 @@ $options = static function (array $values, string $selected): void {
     <?php }
 };
 ?>
-<div class="jobs-fields" data-currency="<?= osc_esc_html($currency) ?>">
+<?php if ($optional) { ?>
+    <label><input type="checkbox" name="jobs_enabled" value="1" <?= $job ? 'checked' : '' ?>>
+        <?= osc_esc_html(__('Accept job applications for this listing', 'jobs')) ?>
+    </label>
+<?php } ?>
+<div class="jobs-fields"  data-currency="<?= osc_esc_html($currency) ?>">
     <div class="trio">
         <label class="field">
             <?= osc_esc_html(__('Workplace', 'jobs')) ?>
-            <select name="job[mode]" required>
+            <select name="job[mode]"<?= $optional ? '' : ' required' ?>>
                 <?php $options(JobDetails::modes(), $job['mode'] ?? 'On-site'); ?>
             </select>
         </label>
         <label class="field">
             <?= osc_esc_html(__('Job type', 'jobs')) ?>
-            <select name="job[type]" required>
+            <select name="job[type]"<?= $optional ? '' : ' required' ?>>
                 <?php $options(JobDetails::types(), $job['type'] ?? 'Full-time'); ?>
             </select>
         </label>
         <label class="field">
             <?= osc_esc_html(__('Apply by', 'jobs')) ?>
-            <input name="job[deadline]" type="date" min="<?= osc_esc_html($minDate) ?>" value="<?= osc_esc_html($job['deadline'] ?? '') ?>" required>
+            <input name="job[deadline]" type="date" min="<?= osc_esc_html($minDate) ?>" value="<?= osc_esc_html($job['deadline'] ?? '') ?>"<?= $optional ? '' : ' required' ?>>
         </label>
     </div>
     <div class="trio jobs-pay">
@@ -51,12 +56,12 @@ $options = static function (array $values, string $selected): void {
             <label class="field">
                 <?= osc_esc_html(sprintf($label, $symbol)) ?>
                 <input name="job[<?= $key ?>]" type="number" min="<?= $step ?>" step="<?= $step ?>" max="999999999.999"
-                       inputmode="decimal" value="<?= osc_esc_html($job[$key] ?? '') ?>" required>
+                       inputmode="decimal" value="<?= osc_esc_html($job[$key] ?? '') ?>"<?= $optional ? '' : ' required' ?>>
             </label>
         <?php } ?>
         <label class="field">
             <?= osc_esc_html(__('Pay period', 'jobs')) ?>
-            <select name="job[unit]" required>
+            <select name="job[unit]"<?= $optional ? '' : ' required' ?>>
                 <?php $options(JobDetails::units(), $job['unit'] ?? 'year'); ?>
             </select>
         </label>
@@ -64,7 +69,7 @@ $options = static function (array $values, string $selected): void {
     <?php foreach (['tasks' => __('Responsibilities, one per line', 'jobs'), 'skills' => __('Requirements, one per line', 'jobs')] as $key => $label) { ?>
         <label class="field">
             <?= osc_esc_html($label) ?>
-            <textarea name="job[<?= $key ?>]" rows="4" maxlength="<?= JobDetails::MAX_TEXT ?>" required><?= osc_esc_html($job[$key] ?? '') ?></textarea>
+            <textarea name="job[<?= $key ?>]" rows="4" maxlength="<?= JobDetails::MAX_TEXT ?>"<?= $optional ? '' : ' required' ?>><?= osc_esc_html($job[$key] ?? '') ?></textarea>
         </label>
     <?php } ?>
 </div>

@@ -59,6 +59,22 @@ final class ApplicationStore
         }
     }
 
+    /** Application ids for one page of search results, keyed by job. */
+    public static function sentForItems(int $candidate, array $ids): array
+    {
+        if (!$ids || $candidate < 1) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $rows = Db::select(
+            'SELECT fk_i_item_id, pk_i_id FROM ' . self::TABLE
+            . " WHERE fk_i_candidate_id = ? AND fk_i_item_id IN ($marks)",
+            [$candidate, ...array_values($ids)]
+        );
+
+        return array_column($rows, 'pk_i_id', 'fk_i_item_id');
+    }
+
     public static function sent(int $candidateId, int $itemId): int
     {
         return (int) Db::scalar(

@@ -23,6 +23,7 @@ if (!isset($item, $job)) {
         <section>
             <h1><?= osc_esc_html(sprintf(__('Apply for %s', 'jobs'), $item['s_title'])) ?></h1>
             <form class="editor nocsrf" method="post" enctype="multipart/form-data" action="<?= osc_esc_html(Applications::url('submit')) ?>">
+                <input type="hidden" name="employer" value="<?= (int) $item['fk_i_user_id'] ?>">
                 <?= self::fields('apply', (int) $item['pk_i_id']) ?>
                 <h3><?= osc_esc_html(__('Contact details', 'jobs')) ?></h3>
                 <div class="pair">

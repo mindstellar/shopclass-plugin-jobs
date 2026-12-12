@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 use mindstellar\database\Db;
 use mindstellar\jobs\ApplicationStore as Store;
+use mindstellar\jobs\Listings;
 use mindstellar\jobs\Resume;
 
 if (PHP_SAPI !== 'cli') {
@@ -34,7 +35,7 @@ $case = Db::selectOne(
     "SELECT i.pk_i_id AS item, i.fk_i_user_id AS owner, u.pk_i_id AS candidate
      FROM {$prefix}t_item i JOIN {$prefix}t_user u ON u.pk_i_id <> i.fk_i_user_id
      JOIN {$prefix}t_jobs_listing j ON j.fk_i_item_id = i.pk_i_id
-     WHERE NOT EXISTS (SELECT 1 FROM {$prefix}t_jobs_application a
+     WHERE j.b_closed = 0 AND j.d_deadline >= CURRENT_DATE AND NOT EXISTS (SELECT 1 FROM {$prefix}t_jobs_application a
                        WHERE a.fk_i_candidate_id = u.pk_i_id AND a.fk_i_item_id = i.pk_i_id)
      LIMIT 1"
 );
@@ -52,6 +53,9 @@ jobs_check(Db::beginTransaction(), 'Could not start the transaction.');
 try {
     Resume::save($candidate, 'test.pdf', $pdf);
     jobs_check(Resume::saved($candidate)['digest'] === hash('sha256', $pdf), 'Profile PDF bytes changed.');
+    jobs_check(!Listings::setClosed($item, $other, true), 'Another employer could close a job.');
+    jobs_check(Listings::setClosed($item, $owner, true) && !Listings::isOpen($item), 'Could not close job.');
+    jobs_check(Listings::setClosed($item, $owner, false) && Listings::isOpen($item), 'Could not reopen job.');
     $id = $submit();
     Resume::remove($candidate);
     jobs_check(!Resume::saved($candidate), 'Profile file not removed.');

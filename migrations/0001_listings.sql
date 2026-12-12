@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS /*TABLE_PREFIX*/t_jobs_listing (
     i_low BIGINT UNSIGNED NOT NULL,
     i_high BIGINT UNSIGNED NOT NULL,
     d_deadline DATE NOT NULL,
+    b_closed BOOLEAN NOT NULL DEFAULT 0,
     s_tasks TEXT NOT NULL,
     s_skills TEXT NOT NULL,
     KEY idx_jobs_mode (s_mode, d_deadline),

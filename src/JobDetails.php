@@ -130,6 +130,7 @@ final class JobDetails
             'low'        => Money::fromMicros($low, $decimals),
             'high'       => Money::fromMicros($high, $decimals),
             'deadline'   => $row['d_deadline'],
+            'closed'     => (bool) $row['b_closed'],
             'tasks'      => $row['s_tasks'],
             'skills'     => $row['s_skills'],
             'mode_label' => self::modes()[$row['s_mode']] ?? '',

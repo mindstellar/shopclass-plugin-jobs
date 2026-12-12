@@ -1,0 +1,538 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Jobs 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/mindstellar/shopclass-plugin-jobs/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language: \n"
+
+#: src/Listings.php:311
+msgid "%1$s+ / %2$s"
+msgstr ""
+
+#: views/listing-form.php:32
+msgid "Accept job applications for this listing"
+msgstr ""
+
+#: src/JobDetails.php:92
+msgid "Add responsibilities and requirements, up to %d characters each."
+msgstr ""
+
+#: src/ApplicationView.php:100
+msgid "All"
+msgstr ""
+
+#: views/list.php:59
+msgid "All applications (%d)"
+msgstr ""
+
+#: views/list.php:29
+msgid "All jobs"
+msgstr ""
+
+#: src/Applications.php:197
+msgid "Applicant details"
+msgstr ""
+
+#: src/Applications.php:62
+#: src/Applications.php:196
+#: views/applicant.php:23
+#: views/list.php:21
+msgid "Applicants"
+msgstr ""
+
+#: src/Applications.php:195
+msgid "Application details"
+msgstr ""
+
+#: views/application.php:35
+msgid "Application history"
+msgstr ""
+
+#: src/ApplicationActions.php:55
+msgid "Application sent."
+msgstr ""
+
+#: views/applicant.php:44
+msgid "Application stage"
+msgstr ""
+
+#: src/ApplicationActions.php:65
+msgid "Application withdrawn."
+msgstr ""
+
+#: src/Applications.php:61
+#: src/Applications.php:194
+#: views/application.php:24
+#: views/list.php:21
+#: views/list.php:72
+msgid "Applications"
+msgstr ""
+
+#: src/Applications.php:128
+msgid "Applications closed"
+msgstr ""
+
+#: src/ApplicationActions.php:50
+msgid "Applications closed."
+msgstr ""
+
+#: src/ApplicationView.php:94
+msgid "Applied"
+msgstr ""
+
+#: views/applicant.php:31
+msgid "Applied %s"
+msgstr ""
+
+#: views/listing-form.php:50
+msgid "Apply by"
+msgstr ""
+
+#: views/listing-details.php:34
+msgid "Apply by %s"
+msgstr ""
+
+#: views/apply.php:24
+msgid "Apply for %s"
+msgstr ""
+
+#: src/Applications.php:193
+msgid "Apply for a job"
+msgstr ""
+
+#: src/Applications.php:131
+msgid "Apply now"
+msgstr ""
+
+#: views/apply.php:21
+msgid "Back to job"
+msgstr ""
+
+#: views/applicant.php:35
+msgid "Candidate"
+msgstr ""
+
+#: src/ApplicationActions.php:70
+#: src/ApplicationActions.php:113
+#: src/Resume.php:50
+msgid "Choose a PDF resume up to 2 MB."
+msgstr ""
+
+#: views/apply.php:45
+#: views/resume.php:32
+msgid "Choose a PDF up to 2 MB"
+msgstr ""
+
+#: src/JobDetails.php:70
+msgid "Choose a workplace, job type and pay period."
+msgstr ""
+
+#: views/applicant.php:53
+msgid "Choose the Interview stage to share these details with the candidate."
+msgstr ""
+
+#: src/Listings.php:184
+msgid "Choose today or a later application deadline."
+msgstr ""
+
+#: views/list.php:67
+msgid "Clear filters"
+msgstr ""
+
+#: src/Listings.php:120
+msgid "Close applications"
+msgstr ""
+
+#: views/application.php:65
+msgid "Confirm withdrawal"
+msgstr ""
+
+#: views/apply.php:28
+msgid "Contact details"
+msgstr ""
+
+#: src/JobDetails.php:38
+msgid "Contract"
+msgstr ""
+
+#: index.php:41
+msgid "Could not create the Jobs tables. Check the database log."
+msgstr ""
+
+#: views/applicant.php:37
+msgid "Cover note"
+msgstr ""
+
+#: views/applicant.php:55
+msgid "Date and time (%s)"
+msgstr ""
+
+#: src/Listings.php:294
+msgid "Date posted"
+msgstr ""
+
+#: src/ApplicationView.php:97
+msgid "Declined"
+msgstr ""
+
+#: views/list.php:56
+msgid "Details"
+msgstr ""
+
+#: src/ApplicationStore.php:248
+msgid "Download your saved PDF from your profile."
+msgstr ""
+
+#: views/apply.php:35
+msgid "Email"
+msgstr ""
+
+#: src/ApplicationActions.php:100
+msgid "Enter a name and a valid email address."
+msgstr ""
+
+#: src/JobDetails.php:77
+msgid "Enter a positive minimum and maximum salary."
+msgstr ""
+
+#: src/JobDetails.php:86
+msgid "Enter a valid application deadline."
+msgstr ""
+
+#: src/ApplicationActions.php:143
+msgid "Enter a valid interview date and time."
+msgstr ""
+
+#: views/list.php:34
+msgid "Filter"
+msgstr ""
+
+#: views/list.php:28
+msgid "Filter jobs"
+msgstr ""
+
+#: views/list.php:37
+msgid "Find jobs"
+msgstr ""
+
+#: views/apply.php:31
+msgid "Full name"
+msgstr ""
+
+#: src/JobDetails.php:36
+msgid "Full-time"
+msgstr ""
+
+#: src/JobDetails.php:28
+msgid "Hybrid"
+msgstr ""
+
+#: src/ApplicationView.php:95
+msgid "In review"
+msgstr ""
+
+#: src/ApplicationView.php:96
+msgid "Interview"
+msgstr ""
+
+#: views/applicant.php:59
+msgid "Interview details"
+msgstr ""
+
+#: views/list.php:53
+msgid "Interview with %s"
+msgstr ""
+
+#: views/listing-details.php:21
+msgid "Job details"
+msgstr ""
+
+#: index.php:62
+msgid "Job details on the post form"
+msgstr ""
+
+#: src/ApplicationActions.php:50
+msgid "Job reopened."
+msgstr ""
+
+#: src/Listings.php:292
+#: views/listing-form.php:44
+msgid "Job type"
+msgstr ""
+
+#: index.php:58
+msgid "Jobs"
+msgstr ""
+
+#: src/ApplicationActions.php:103
+msgid "Keep your cover note under 5,000 characters."
+msgstr ""
+
+#: src/Listings.php:295
+msgid "Last 24 hours"
+msgstr ""
+
+#: src/Listings.php:297
+msgid "Last 30 days"
+msgstr ""
+
+#: src/Listings.php:296
+msgid "Last 7 days"
+msgstr ""
+
+#: src/Applications.php:95
+msgid "Latest applicants"
+msgstr ""
+
+#: views/listing-form.php:55
+msgid "Maximum (%s)"
+msgstr ""
+
+#: src/JobDetails.php:81
+msgid "Maximum pay must be at least the minimum."
+msgstr ""
+
+#: views/listing-form.php:55
+msgid "Minimum (%s)"
+msgstr ""
+
+#: views/list.php:78
+msgid "Next"
+msgstr ""
+
+#: views/list.php:65
+msgid "No applications yet"
+msgstr ""
+
+#: views/application.php:55
+msgid "No cover note added."
+msgstr ""
+
+#: views/list.php:65
+msgid "No matching applicants"
+msgstr ""
+
+#: views/applicant.php:38
+msgid "No note attached."
+msgstr ""
+
+#: views/apply.php:49
+msgid "Note to the hiring team (optional)"
+msgstr ""
+
+#: src/ApplicationView.php:98
+msgid "Offer"
+msgstr ""
+
+#: src/JobDetails.php:27
+msgid "On-site"
+msgstr ""
+
+#: views/resume.php:35
+msgid "Only you can see this file until you apply. Changes do not affect applications already sent."
+msgstr ""
+
+#: index.php:68
+msgid "Optional on new listings"
+msgstr ""
+
+#: views/list.php:76
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: src/JobDetails.php:37
+msgid "Part-time"
+msgstr ""
+
+#: src/Listings.php:293
+msgid "Pay"
+msgstr ""
+
+#: views/listing-form.php:63
+msgid "Pay period"
+msgstr ""
+
+#: views/list.php:74
+msgid "Previous"
+msgstr ""
+
+#: views/applicant.php:64
+msgid "Private hiring notes"
+msgstr ""
+
+#: src/JobDetails.php:29
+msgid "Remote"
+msgstr ""
+
+#: views/resume.php:26
+msgid "Remove saved resume"
+msgstr ""
+
+#: src/Listings.php:120
+msgid "Reopen job"
+msgstr ""
+
+#: index.php:67
+msgid "Required on every listing"
+msgstr ""
+
+#: index.php:66
+msgid "Required on job board themes"
+msgstr ""
+
+#: views/listing-details.php:24
+msgid "Requirements"
+msgstr ""
+
+#: views/listing-form.php:69
+msgid "Requirements, one per line"
+msgstr ""
+
+#: views/listing-details.php:24
+msgid "Responsibilities"
+msgstr ""
+
+#: views/listing-form.php:69
+msgid "Responsibilities, one per line"
+msgstr ""
+
+#: views/apply.php:39
+#: views/resume.php:21
+msgid "Resume"
+msgstr ""
+
+#: src/ApplicationActions.php:73
+msgid "Resume saved."
+msgstr ""
+
+#: src/ApplicationActions.php:59
+msgid "Review saved."
+msgstr ""
+
+#: views/resume.php:36
+msgid "Save resume"
+msgstr ""
+
+#: views/applicant.php:67
+msgid "Save review"
+msgstr ""
+
+#: src/ApplicationActions.php:77
+msgid "Saved resume removed."
+msgstr ""
+
+#: views/applicant.php:52
+msgid "Schedule an interview"
+msgstr ""
+
+#: views/apply.php:53
+msgid "Send application"
+msgstr ""
+
+#: views/rows.php:26
+msgid "Sent %s"
+msgstr ""
+
+#: src/ApplicationActions.php:128
+msgid "Shorten your notes or interview details and try again."
+msgstr ""
+
+#: src/Applications.php:131
+msgid "Sign in to apply"
+msgstr ""
+
+#: views/application.php:64
+msgid "The hiring team will lose access to your submission. You cannot apply to this job again."
+msgstr ""
+
+#: src/ApplicationActions.php:132
+msgid "The review could not be saved. Check the application stage."
+msgstr ""
+
+#: src/ApplicationActions.php:63
+msgid "This application could not be withdrawn."
+msgstr ""
+
+#: src/ApplicationActions.php:48
+msgid "This job could not be updated. Check the application deadline."
+msgstr ""
+
+#: src/ApplicationActions.php:94
+msgid "This job is no longer accepting applications."
+msgstr ""
+
+#: src/ApplicationView.php:28
+msgid "This job is not accepting applications."
+msgstr ""
+
+#: views/apply.php:45
+msgid "Use a different PDF for this application (up to 2 MB)"
+msgstr ""
+
+#: src/Applications.php:96
+msgid "View all"
+msgstr ""
+
+#: src/Applications.php:123
+msgid "View applicants"
+msgstr ""
+
+#: src/Applications.php:126
+msgid "View application"
+msgstr ""
+
+#: views/application.php:56
+msgid "View job"
+msgstr ""
+
+#: src/ApplicationActions.php:84
+msgid "We could not save your changes. Please try again."
+msgstr ""
+
+#: views/application.php:61
+msgid "Withdraw application"
+msgstr ""
+
+#: src/ApplicationView.php:99
+msgid "Withdrawn"
+msgstr ""
+
+#: src/Listings.php:291
+#: views/listing-form.php:38
+msgid "Workplace"
+msgstr ""
+
+#: src/ApplicationStore.php:44
+msgid "You cannot apply for this job."
+msgstr ""
+
+#: src/ApplicationStore.php:58
+msgid "You have already applied for this job."
+msgstr ""
+
+#: src/ApplicationStore.php:239
+msgid "Your applications and uploaded resumes are removed when you delete your account."
+msgstr ""
+
+#: views/apply.php:52
+msgid "Your contact information, resume and note will be shared with %s."
+msgstr ""
+
+#: src/ApplicationActions.php:109
+msgid "Your saved resume changed. Check the file before you apply."
+msgstr ""
+
+#: views/application.php:53
+msgid "Your submission"
+msgstr ""
+
+#: src/JobDetails.php:46
+msgid "hour"
+msgstr ""
+
+#: src/JobDetails.php:45
+msgid "year"
+msgstr ""

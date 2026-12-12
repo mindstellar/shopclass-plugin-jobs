@@ -25,6 +25,16 @@ function __(string $message, string $domain): string
     return $message;
 }
 
+function osc_settings_value(string $page, string $name): string
+{
+    return $GLOBALS['posting'] ?? 'auto';
+}
+
+function osc_theme_supports(string $feature): array
+{
+    return ['board' => defined('CAREERS_THEME')];
+}
+
 function _osc_user_locale_row(): array
 {
     return $GLOBALS['testLocale'];
@@ -82,8 +92,16 @@ $job = [
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $_POST['job'] = $job + ['currency' => 'EUR'];
 Params::init();
+check(osc_apply_filter('item_prepare_data', []) === [], 'A regular listing must not require job details');
+$_POST['jobs_enabled'] = '1';
+Params::init();
 $prepared = osc_apply_filter('item_prepare_data', []);
 check($prepared === ['job' => JobDetails::fields($job)], 'Only known fields should be accepted');
+$invalid = $prepared;
+$invalid['job']['high'] = '9.50';
+foreach (['pre_item_add_error', 'pre_item_edit_error'] as $hook) {
+    check(osc_apply_filter($hook, '', $invalid) !== '', 'Inverted pay range accepted through ' . $hook);
+}
 check(osc_apply_filter('pre_item_add_error', '', $prepared) === '', 'The whole deadline day should be open');
 check(Listings::validate("Other error\n", $prepared) === "Other error\n", 'Core errors should be kept');
 check(Listings::validate('', []) === '', 'A non-job update should be unaffected');
@@ -122,6 +140,7 @@ $currency = 'USD';
 $symbol = '$';
 $minDate = date('Y-m-d');
 ob_start();
+$optional = false;
 require dirname(__DIR__) . '/views/listing-form.php';
 $html = ob_get_clean();
 check(substr_count($html, '</textarea>') === 2, 'Tasks escaped their input');
@@ -133,4 +152,6 @@ $_POST = ['action' => 'item_add_post'];
 Params::init();
 check(Listings::validate('', Listings::prepare([])) !== '', 'Missing job fields should fail validation');
 
+$posting = 'optional';
+check(Listings::prepare([]) === [], 'Optional job fields must allow ordinary listings');
 echo "Job fields, application deadlines and alert filters passed.\n";

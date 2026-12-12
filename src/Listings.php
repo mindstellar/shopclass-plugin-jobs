@@ -52,6 +52,7 @@ final class Listings
                 self::filters();
             }
         });
+        osc_add_filter('listing_row_actions', [self::class, 'actions']);
         osc_add_hook('item_detail', [self::class, 'details']);
         osc_add_hook('header', static function (): void {
             if (osc_is_ad_page() || osc_is_publish_page() || osc_is_edit_page() || osc_is_search_page()) {
@@ -99,16 +100,65 @@ final class Listings
     /** Core handles visibility. A deadline includes the entire day in the site's time zone. */
     public static function isOpen(int $itemId): bool
     {
-        $deadline = self::get($itemId)['deadline'] ?? '';
+        $job = self::get($itemId);
 
-        return $deadline === '' || $deadline >= date('Y-m-d');
+        return !$job || (!$job['closed'] && $job['deadline'] >= date('Y-m-d'));
+    }
+
+    public static function actions(array $actions, array $item): array
+    {
+        $id = (int) ($item['pk_i_id'] ?? 0);
+        $owner = (int) ($item['fk_i_user_id'] ?? 0);
+        if (!$owner || $owner !== Applications::userId()) {
+            return $actions;
+        }
+        $job = self::get($id);
+        if (!$job || $job['deadline'] < date('Y-m-d')) {
+            return $actions;
+        }
+        $actions['jobs_availability'] = [
+            'label' => $job['closed'] ? __('Reopen job', 'jobs') : __('Close applications', 'jobs'),
+            'url' => Applications::url('submit'),
+            'method' => 'post',
+            'fields' => ['jobs_action' => $job['closed'] ? 'reopen' : 'close', 'id' => $id],
+        ];
+
+        return $actions;
+    }
+
+    public static function setClosed(int $id, int $owner, bool $closed): bool
+    {
+        $updated = Db::execute(
+            'UPDATE ' . DB_TABLE_PREFIX . self::TABLE . ' j JOIN ' . DB_TABLE_PREFIX . 't_item i ON i.pk_i_id = j.fk_i_item_id
+             SET j.b_closed = ? WHERE i.pk_i_id = ? AND i.fk_i_user_id = ? AND j.d_deadline >= ?',
+            [(int) $closed, $id, $owner, date('Y-m-d')]
+        );
+        if (!$updated) {
+            return false;
+        }
+        unset(self::$cache[$id]);
+        osc_invalidate_search_cache();
+
+        return true;
+    }
+
+    private static function dedicated(): bool
+    {
+        return match (osc_settings_value('jobs', 'posting')) {
+            'required' => true,
+            'optional' => false,
+            default => !empty(osc_theme_supports('jobs')['board']),
+        };
     }
 
     public static function prepare(array $item): array
     {
-        $required = defined('CAREERS_THEME') && Params::getParamString('action') === 'item_add_post';
+        $required = self::dedicated() && Params::getParamString('action') === 'item_add_post';
         if (($required || Params::existParam('job')) && Params::getServerParam('REQUEST_METHOD') === 'POST') {
-            $item['job'] = JobDetails::fields(Params::getParamArray('job', false, true, false));
+            $job = JobDetails::fields(Params::getParamArray('job', false, true, false));
+            if (self::dedicated() || Params::getParamInt('jobs_enabled') || self::get((int) ($item['idItem'] ?? 0))) {
+                $item['job'] = $job;
+            }
         }
 
         return $item;
@@ -203,6 +253,7 @@ final class Listings
     public static function form($categoryId = null, $itemId = 0): void
     {
         $job = self::get((int) $itemId);
+        $optional = !self::dedicated() && !$job;
         $currency = $job['currency'] ?? JobDetails::currency();
         $symbol = CurrencyService::make()->symbol($currency);
         $minDate = min($job['deadline'] ?? date('Y-m-d'), date('Y-m-d'));
@@ -248,9 +299,10 @@ final class Listings
         ];
     }
 
-    public static function filters(): void
+    private static function labelledChoices(): array
     {
-        foreach (self::choices() as $name => [$label, $options]) {
+        $choices = self::choices();
+        foreach ($choices as $name => [$label, $options]) {
             if ($name === 'jobPay') {
                 $symbol = CurrencyService::make()->symbol(JobDetails::currency());
                 $decimals = Money::decimals(JobDetails::currency());
@@ -262,6 +314,28 @@ final class Listings
                     );
                 }
             }
+            $choices[$name] = [$label, $options];
+        }
+
+        return $choices;
+    }
+
+    public static function filterLabels(array $params): array
+    {
+        $result = [];
+        foreach (self::labelledChoices() as $key => [, $options]) {
+            $value = $params[$key] ?? '';
+            if (is_scalar($value) && isset($options[$value])) {
+                $result[] = $options[$value];
+            }
+        }
+
+        return $result;
+    }
+
+    public static function filters(): void
+    {
+        foreach (self::labelledChoices() as $name => [$label, $options]) {
             $selected = Params::getParamString($name);
             require dirname(__DIR__) . '/views/listing-filter.php';
         }
@@ -288,7 +362,7 @@ final class Listings
 
         return [
             'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
-            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn . ' AND closed.d_deadline < ?)',
+            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn . ' AND (closed.b_closed = 1 OR closed.d_deadline < ?))',
             [date('Y-m-d')],
         ];
     }
@@ -304,7 +378,7 @@ final class Listings
         $item = DB_TABLE_PREFIX . 't_item';
         if (isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
             $search->addJoinTable('jobs', DB_TABLE_PREFIX . self::TABLE . ' jobs', 'jobs.fk_i_item_id = ' . $item . '.pk_i_id', 'INNER');
-            $search->addCondition('jobs.d_deadline >= ?', [date('Y-m-d')]);
+            $search->addCondition('jobs.b_closed = 0 AND jobs.d_deadline >= ?', [date('Y-m-d')]);
         } else {
             self::onlyOpen($search);
         }

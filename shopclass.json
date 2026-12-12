@@ -1,0 +1,9 @@
+{
+    "type": "plugin",
+    "slug": "jobs",
+    "modes": ["classifieds"],
+    "categories": ["integrations"],
+    "tags": ["jobs", "applications", "recruiting"],
+    "short_description": "Add pay ranges, deadlines, private resumes and applicant tracking to a classified job board.",
+    "license": "GPL-3.0-or-later"
+}

@@ -105,7 +105,12 @@ final class Applications
         }
     }
 
-    public static function cta(array $item): string
+    public static function sentForItems(array $ids): array
+    {
+        return ApplicationStore::sentForItems(self::userId(), $ids);
+    }
+
+    public static function cta(array $item, ?array $sentIds = null): string
     {
         $user = self::userId();
         $id = (int) ($item['pk_i_id'] ?? 0);
@@ -116,7 +121,7 @@ final class Applications
         if ($owner === $user) {
             $url = self::url('applicants', $id);
             $label = __('View applicants', 'jobs');
-        } elseif ($user && ($sent = ApplicationStore::sent($user, $id))) {
+        } elseif ($user && ($sent = $sentIds === null ? ApplicationStore::sent($user, $id) : (int) ($sentIds[$id] ?? 0))) {
             $url = self::url('application', $sent);
             $label = __('View application', 'jobs');
         } elseif (!ListingStatus::isLive($item) || !Listings::isOpen($id)) {
