@@ -1,0 +1,239 @@
+<?php
+
+/*
+ * This file is part of the Jobs plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\jobs;
+
+use mindstellar\database\Db;
+use mindstellar\database\DbException;
+use mindstellar\listing\ListingStore;
+
+final class ApplicationStore
+{
+    public const STAGES = ['applied', 'review', 'interview', 'offer', 'declined'];
+    public const PER_PAGE = 20;
+
+    private const TABLE = DB_TABLE_PREFIX . 't_jobs_application';
+    private const LIST_COLUMNS = 'pk_i_id, fk_i_item_id, fk_i_employer_id, s_stage, s_title, s_company, s_name, dt_applied';
+    private const EMPLOYER = "fk_i_employer_id = ? AND s_stage <> 'withdrawn' AND EXISTS
+        (SELECT 1 FROM " . DB_TABLE_PREFIX . 't_item i WHERE i.pk_i_id = fk_i_item_id AND i.fk_i_user_id = fk_i_employer_id)';
+
+    public static function submit(
+        int $itemId,
+        int $candidateId,
+        int $employerId,
+        string $title,
+        string $company,
+        string $name,
+        string $email,
+        string $note,
+        string $filename,
+        string $pdfBytes,
+        ?int $timestamp = null
+    ): int {
+        if ($candidateId <= 0 || $employerId <= 0 || $candidateId === $employerId) {
+            throw new \DomainException(__('You cannot apply for this job.', 'jobs'));
+        }
+        $date = gmdate('Y-m-d H:i:s', $timestamp ?? time());
+        try {
+            return Db::insertGetId(
+                'INSERT INTO ' . self::TABLE . ' (fk_i_item_id, fk_i_candidate_id, fk_i_employer_id, s_title, s_company, s_name,
+                 s_email, s_note, s_filename, b_pdf, s_history, dt_applied) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [$itemId, $candidateId, $employerId, mb_substr($title, 0, 255), mb_substr($company, 0, 150), $name, $email,
+                    $note, $filename, $pdfBytes, json_encode([['applied', $date]], JSON_THROW_ON_ERROR), $date]
+            );
+        } catch (DbException $e) {
+            if ((int) $e->getCode() !== 1062) {
+                throw $e;
+            }
+            throw new \DomainException(__('You have already applied for this job.', 'jobs'));
+        }
+    }
+
+    public static function sent(int $candidateId, int $itemId): int
+    {
+        return (int) Db::scalar(
+            'SELECT pk_i_id FROM ' . self::TABLE . ' WHERE fk_i_candidate_id = ? AND fk_i_item_id = ?',
+            [$candidateId, $itemId]
+        );
+    }
+
+    public static function find(int $id, int $userId, bool $employer): ?array
+    {
+        return Db::selectOne(
+            'SELECT ' . self::LIST_COLUMNS . ', s_history, s_email, s_note, s_filename, dt_interview, s_interview_info'
+            . ($employer ? ', s_private_notes' : '') . ' FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
+            . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?'),
+            [$id, $userId]
+        );
+    }
+
+    public static function file(int $id, int $userId): ?array
+    {
+        return Db::selectOne(
+            'SELECT s_filename, b_pdf FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND (fk_i_candidate_id = ? OR ('
+            . self::EMPLOYER . '))',
+            [$id, $userId, $userId]
+        );
+    }
+
+    public static function upcoming(int $candidateId): ?array
+    {
+        return Db::selectOne(
+            'SELECT pk_i_id, s_company, dt_interview FROM ' . self::TABLE
+            . " WHERE fk_i_candidate_id = ? AND s_stage = 'interview' AND dt_interview >= ? ORDER BY dt_interview LIMIT 1",
+            [$candidateId, gmdate('Y-m-d H:i:s')]
+        );
+    }
+
+    public static function roles(int $employerId): array
+    {
+        $rows = Db::select(
+            'SELECT i.pk_i_id FROM ' . DB_TABLE_PREFIX . 't_item i JOIN ' . DB_TABLE_PREFIX
+            . 't_jobs_listing j ON j.fk_i_item_id = i.pk_i_id WHERE i.fk_i_user_id = ? ORDER BY i.pk_i_id DESC',
+            [$employerId]
+        );
+        $titles = ListingStore::titles(array_column($rows, 'pk_i_id'));
+        natcasesort($titles);
+
+        return $titles;
+    }
+
+    public static function counts(int $employerId, array $ids): array
+    {
+        if (!$ids || $employerId < 1) {
+            return [];
+        }
+        $rows = Db::select(
+            'SELECT fk_i_item_id, COUNT(*) AS total FROM ' . self::TABLE . ' WHERE ' . self::EMPLOYER
+            . ' AND fk_i_item_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') GROUP BY fk_i_item_id',
+            array_merge([$employerId], array_values(array_map('intval', $ids)))
+        );
+
+        return array_map('intval', array_column($rows, 'total', 'fk_i_item_id'));
+    }
+
+    public static function totals(int $user, bool $employer, int $job = 0): array
+    {
+        $rows = Db::select(
+            'SELECT s_stage, COUNT(*) AS total FROM ' . self::TABLE . ' WHERE '
+            . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?')
+            . ($job ? ' AND fk_i_item_id = ?' : '') . ' GROUP BY s_stage',
+            $job ? [$user, $job] : [$user]
+        );
+
+        return array_map('intval', array_column($rows, 'total', 's_stage'));
+    }
+
+    public static function page(int $user, bool $employer, int $job = 0, string $stage = '', int $page = 1, int $limit = self::PER_PAGE): array
+    {
+        $where = $employer ? self::EMPLOYER : 'fk_i_candidate_id = ?';
+        $args = [$user];
+        if ($job > 0) {
+            $where .= ' AND fk_i_item_id = ?';
+            $args[] = $job;
+        }
+        if ($stage !== '') {
+            $where .= ' AND s_stage = ?';
+            $args[] = $stage;
+        }
+
+        return Db::select(
+            'SELECT ' . self::LIST_COLUMNS . ' FROM ' . self::TABLE . ' WHERE ' . $where
+            . ' ORDER BY dt_applied DESC, pk_i_id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit),
+            $args
+        );
+    }
+
+    public static function canWithdraw(string $stage): bool
+    {
+        return in_array($stage, ['applied', 'review', 'interview'], true);
+    }
+
+    public static function withdraw(int $id, int $candidateId): bool
+    {
+        return self::change($id, $candidateId, false, 'withdrawn', '', '', '', time());
+    }
+
+    public static function review(
+        int $id,
+        int $employerId,
+        string $stage,
+        string $privateNotes,
+        string $interviewUtc = '',
+        string $interviewInfo = '',
+        ?int $timestamp = null
+    ): bool {
+        if (!in_array($stage, self::STAGES, true)) {
+            return false;
+        }
+
+        return self::change($id, $employerId, true, $stage, $privateNotes, $interviewUtc, $interviewInfo, $timestamp ?? time());
+    }
+
+    private static function change(
+        int $id,
+        int $user,
+        bool $employer,
+        string $stage,
+        string $notes,
+        string $when,
+        string $info,
+        int $time
+    ): bool {
+        return Db::transaction(static function () use ($id, $user, $employer, $stage, $notes, $when, $info, $time): bool {
+            $row = Db::selectOne(
+                'SELECT s_stage, s_history FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
+                . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?') . ' FOR UPDATE',
+                [$id, $user]
+            );
+            if (!$row || (!$employer && !self::canWithdraw($row['s_stage']))) {
+                return false;
+            }
+            $history = json_decode($row['s_history'], true, 512, JSON_THROW_ON_ERROR);
+            if ($stage !== $row['s_stage']) {
+                $history[] = [$stage, gmdate('Y-m-d H:i:s', $time)];
+            }
+            Db::execute(
+                'UPDATE ' . self::TABLE . ' SET s_stage = ?, s_history = ?, s_private_notes = ?, dt_interview = ?, s_interview_info = ? WHERE pk_i_id = ?',
+                [$stage, json_encode($history, JSON_THROW_ON_ERROR), $notes, $stage === 'interview' && $when !== '' ? $when : null,
+                    $stage === 'interview' ? $info : null, $id]
+            );
+
+            return true;
+        });
+    }
+
+    public static function export(mixed $out, mixed $userId = 0): mixed
+    {
+        if (!is_array($out) || !is_numeric($userId) || $userId < 1) {
+            return $out;
+        }
+        $out['data']['jobs_applications'] = [
+            'retention' => 'deleted',
+            'why' => __('Your applications and uploaded resumes are removed when you delete your account.', 'jobs'),
+            'rows' => Db::select(
+                'SELECT ' . self::LIST_COLUMNS . ', s_email, s_note, s_filename, s_history, dt_interview, s_interview_info FROM '
+                . self::TABLE . ' WHERE fk_i_candidate_id = ?', [(int) $userId]
+            ),
+        ];
+        if ($file = Resume::saved((int) $userId)) {
+            $out['data']['jobs_resume'] = [
+                'retention' => 'deleted',
+                'why' => __('Download your saved PDF from your profile.', 'jobs'),
+                'rows' => [['s_filename' => $file['s_filename']]],
+            ];
+        }
+
+        return $out;
+    }
+}

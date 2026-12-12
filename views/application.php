@@ -1,0 +1,68 @@
+<?php
+
+/*
+ * This file is part of the Jobs plugin for Shopclass.
+ * Copyright (c) 2026 Navjot Tomer (Mindstellar) and contributors
+ *
+ * Distributed under the GNU General Public License v3.0 or later. See LICENSE.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+declare(strict_types=1);
+
+namespace mindstellar\jobs;
+
+if (!isset($row)) {
+    return;
+}
+$history = array_reverse(json_decode($row['s_history'], true, 512, JSON_THROW_ON_ERROR));
+$id = (int) $row['pk_i_id'];
+$owner = (int) $row['fk_i_employer_id'];
+?>
+<a class="back" href="<?= osc_esc_html(Applications::url('applications')) ?>">
+    <?= self::icon('arrow-left', 16) ?> <?= osc_esc_html(__('Applications', 'jobs')) ?>
+</a>
+<div class="between heading">
+    <h1><?= osc_esc_html($row['s_title']) ?></h1>
+    <?= self::badge($row['s_stage']) ?>
+</div>
+<a class="companylink" href="<?= osc_esc_html(osc_user_public_profile_url($owner)) ?>">
+    <?= self::logo($owner, $row['s_company'], 36) ?> <?= osc_esc_html($row['s_company']) ?>
+</a>
+<div class="pair progression">
+    <section>
+        <h2><?= osc_esc_html(__('Application history', 'jobs')) ?></h2>
+        <?php foreach ($history as $i => [$stage, $date]) : ?>
+            <div class="step">
+                <?= self::icon($i ? 'check-circle' : 'check-circle-fill', 20) ?>
+                <div>
+                    <b><?= osc_esc_html(self::label($stage)) ?></b>
+                    <p><?= self::date($date, 'M j, Y') ?></p>
+                    <?php if (!$i && $stage === 'interview') : ?>
+                        <?php if ($row['dt_interview']) : ?>
+                            <b><?= self::date($row['dt_interview'], 'l, F j, Y, g:i a T') ?></b>
+                        <?php endif; ?>
+                        <p><?= nl2br(osc_esc_html($row['s_interview_info'] ?? '')) ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </section>
+    <section>
+        <h2><?= osc_esc_html(__('Your submission', 'jobs')) ?></h2>
+        <?= self::download($row['s_filename'], $id) ?>
+        <p><?= nl2br(osc_esc_html($row['s_note'] !== '' ? $row['s_note'] : __('No cover note added.', 'jobs'))) ?></p>
+        <a class="textlink" href="<?= osc_esc_html(osc_item_url_ns((int) $row['fk_i_item_id'])) ?>"><?= osc_esc_html(__('View job', 'jobs')) ?> <?= self::icon('arrow-right', 15) ?></a>
+    </section>
+</div>
+<?php if (ApplicationStore::canWithdraw($row['s_stage'])) : ?>
+    <details>
+        <summary class="danger"><?= osc_esc_html(__('Withdraw application', 'jobs')) ?></summary>
+        <form class="editor nocsrf" action="<?= osc_esc_html(Applications::url('submit')) ?>" method="post">
+            <?= self::fields('withdraw', $id) ?>
+            <p><?= osc_esc_html(__('The hiring team will lose access to your submission. You cannot apply to this job again.', 'jobs')) ?></p>
+            <button class="btn secondary danger" name="confirm" value="yes" type="submit"><?= osc_esc_html(__('Confirm withdrawal', 'jobs')) ?></button>
+        </form>
+    </details>
+<?php endif; ?>

@@ -1,0 +1,67 @@
+.jobs-applications :is(.editor, .review, .pair > *, details, .heading form, .heading select, input, textarea) {
+    min-width: 0;
+    max-width: 100%;
+}
+.jobs-applications .heading select {
+    flex: 1;
+    width: auto;
+    max-width: min(20rem, 100%);
+}
+.jobs-applications :is(summary, button) { cursor: pointer; }
+.jobs-applications :is(.textlink, p, h1, h2, .sub, .step, .companylink) { overflow-wrap: anywhere; }
+.jobs-applications .step > div { min-width: 0; }
+.jobs-applications .review .field + .field { margin-top: 1rem; }
+.jobs-applications .review input { box-sizing: border-box; }
+.jobs-applications .file:hover { text-decoration: underline; }
+.jobs-applications .danger + form { margin-top: 1rem; }
+.jobs-applications .field input[type=file]::file-selector-button {
+    margin-inline-end: .8rem;
+    background: var(--tint, transparent);
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid var(--line, currentColor);
+    border-radius: .5rem;
+    padding: .4rem .6rem;
+    cursor: pointer;
+}
+.jobs-default {
+    max-width: 68rem;
+    margin: 2rem auto;
+    padding-inline: 1rem;
+}
+.jobs-default :is(.between, .meeting, .applicant, .stages, .row, .file) {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-block: 1rem;
+}
+.jobs-default .between { justify-content: space-between; }
+.jobs-default :is(.applicant, .file, .meeting) {
+    padding-block: 1rem;
+    border-block-end: 1px solid currentColor;
+}
+.jobs-default .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jobs-default .grow small { display: block; }
+.jobs-default :is(.avatar, .status, .btn) {
+    display: inline-flex;
+    align-items: center;
+    padding: .5rem .9rem;
+    border: 1px solid currentColor;
+    border-radius: .5rem;
+}
+.jobs-default .selected { text-decoration: underline; font-weight: bold; }
+.jobs-default :is(.editor, .pair, .feed) {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+}
+.jobs-default .editor { max-width: 42rem; }
+.jobs-default .field { display: grid; gap: .5rem; min-width: 0; }
+.jobs-default :is(input, textarea, select) { box-sizing: border-box; padding: .6rem; }
+.jobs-default .editor button { justify-self: start; }
+@media (min-width: 46rem) {
+    .jobs-default .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jobs-default .feed { grid-template-columns: 2fr 1fr; }
+}
