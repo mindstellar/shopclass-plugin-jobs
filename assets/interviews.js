@@ -23,11 +23,18 @@ document.addEventListener('DOMContentLoaded', () => {
         update();
     }
 
-    const local = new Intl.DateTimeFormat(document.documentElement.lang.replaceAll('_', '-') || undefined, {
+    const locale = document.documentElement.lang.replaceAll('_', '-') || undefined;
+    const local = new Intl.DateTimeFormat(locale, {
         year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
     });
-    for (const time of document.querySelectorAll('.jobs-appointment time, .jobs-history time')) {
+    for (const time of document.querySelectorAll('.jobs-appointment time, .jobs-history time, .meeting time')) {
         const date = new Date(time.dateTime);
-        if (!Number.isNaN(date.getTime())) time.textContent = local.format(date);
+        if (Number.isNaN(date.getTime())) continue;
+        time.textContent = local.format(date);
+        const badge = time.closest('.meeting')?.querySelector('.date');
+        if (badge) {
+            badge.querySelector('small').textContent = date.toLocaleDateString(locale, {month: 'short'}).toLocaleUpperCase(locale);
+            badge.querySelector('strong').textContent = date.toLocaleDateString(locale, {day: 'numeric'});
+        }
     }
 });

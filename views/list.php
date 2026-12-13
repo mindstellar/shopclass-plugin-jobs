@@ -78,7 +78,9 @@ if (!isset($employer)) {
             <span class="grow">
                 <b><?= osc_esc_html(sprintf(__('Interview with %s', 'jobs'), $next['s_company'])) ?><?php
                     self::verification((int) $next['fk_i_employer_id'], $next['s_company']); ?></b>
-                <span class="sub"><?= self::date($next['dt_interview'], 'l, g:i a T') ?></span>
+                <time class="sub" datetime="<?= osc_esc_html(str_replace(' ', 'T', $next['dt_interview']) . 'Z') ?>">
+                    <?= self::date($next['dt_interview'], 'l, g:i a T') ?>
+                </time>
             </span>
             <span class="textlink"><?= osc_esc_html(__('Details', 'jobs')) ?> <?= self::icon('arrow-right') ?></span>
         </a>

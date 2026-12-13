@@ -93,14 +93,12 @@ final class ApplicationView
         bool $board = false
     ): string {
         $base = Applications::url($employer ? 'applicants' : 'applications', $job);
-        $query = http_build_query([
+        return Applications::withQuery($base, [
             'stage' => $stage !== '' ? $stage : null,
             'p' => $number > 1 ? $number : null,
             'q' => $query !== '' ? $query : null,
             'view' => $board ? 'board' : null,
         ]);
-
-        return $base . ($query === '' ? '' : (str_contains($base, '?') ? '&' : '?') . $query);
     }
 
     public static function label(string $stage): string
@@ -167,7 +165,7 @@ final class ApplicationView
     {
         $url = Applications::url('resume', $id);
         if ($file > 0) {
-            $url .= (str_contains($url, '?') ? '&' : '?') . 'file=' . $file;
+            $url = Applications::withQuery($url, ['file' => $file]);
         }
 
         return '<a class="file" href="' . osc_esc_html($url) . '">'

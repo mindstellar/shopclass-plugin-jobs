@@ -1,0 +1,32 @@
+name: Release Plugin
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check and package Jobs
+        run: |
+          version="$(sed -n 's/^Version: //p' index.php)"
+          test "$GITHUB_REF_NAME" = "v$version"
+          git ls-files -z '*.php' | xargs -0 -n1 php -l
+          git ls-files -z '*.js' | xargs -0 -n1 node --check
+          php tests/applications.php
+          php tests/interviews.php
+          php tests/status-mail.php
+          git archive --format=zip --prefix=jobs/ -o "jobs_${version}.zip" HEAD -- '*.php' assets languages LICENSE shopclass.json README.md CHANGELOG.md ':!tests' ':!tools'
+          sha256sum jobs_*.zip > "jobs_${version}.zip.sha256"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" jobs_*.zip jobs_*.zip.sha256 --verify-tag \
+            --title "Jobs $GITHUB_REF_NAME" --notes-file CHANGELOG.md

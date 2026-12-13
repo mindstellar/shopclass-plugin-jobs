@@ -9,11 +9,13 @@ declare(strict_types=1);
 namespace mindstellar\jobs;
 
 use mindstellar\database\Db;
+use mindstellar\job\JobWorker;
 use mindstellar\security\RateLimit;
 use Throwable;
 
 final class Interviews
 {
+    private const REMINDER = 'jobs.interview_reminders';
     public const DURATIONS = [15, 30, 45, 60, 75, 90, 120];
 
     public static function register(): void
@@ -21,7 +23,7 @@ final class Interviews
         osc_add_route_hook('jobs-calendar', 'jobs/calendar/?(?:\?.*)?$', 'jobs/calendar');
         osc_add_hook('jobs-calendar', [InterviewCalendar::class, 'download']);
         osc_add_hook('header', static function (): void {
-            if (in_array(Applications::page(), ['application', 'applicant'], true)) {
+            if (in_array(Applications::page(), ['application', 'applicant', 'applications'], true)) {
                 $url = osc_plugin_url(dirname(__DIR__) . '/index.php') . 'assets/';
                 osc_enqueue_style('jobs-interviews', osc_asset_url_versioned($url . 'interviews.css'));
                 osc_register_script('jobs-interviews', osc_asset_url_versioned($url . 'interviews.js'));
@@ -29,7 +31,10 @@ final class Interviews
             }
         }, 1);
         osc_add_hook('cron_hourly', [self::class, 'remind']);
-        osc_add_hook('init', [self::class, 'remind']);
+        osc_add_hook('register_jobs', static function (): void {
+            osc_job_register_handler(self::REMINDER, [self::class, 'remind']);
+        });
+        osc_add_hook('init', [self::class, 'schedule']);
     }
 
     public static function provider(string $url): string
@@ -54,13 +59,29 @@ final class Interviews
     }
 
     /** The first visit after a quiet period also checks for reminders on sites without cron. */
-    public static function remind(): void
+    public static function schedule(): void
     {
         try {
             if (!osc_settings_value('jobs', 'interview_reminders') || osc_kv_get('jobs', 'interview_mail')) {
                 return;
             }
             osc_kv_set('jobs', 'interview_mail', true, 300);
+            if (Db::scalar('SELECT 1 FROM ' . DB_TABLE_PREFIX . "t_jobs_application WHERE s_stage = 'interview'
+                    AND dt_interview > UTC_TIMESTAMP() AND dt_remind_at <= UTC_TIMESTAMP() LIMIT 1")
+                && osc_job_ensure(self::REMINDER)) {
+                JobWorker::afterResponse(self::REMINDER);
+            }
+        } catch (Throwable $error) {
+            error_log('Jobs reminder scheduling failed (' . $error->getCode() . ').');
+        }
+    }
+
+    public static function remind(): void
+    {
+        if (!osc_settings_value('jobs', 'interview_reminders')) {
+            return;
+        }
+        try {
             $prefix = DB_TABLE_PREFIX;
             $due = Db::select(
                 "SELECT a.pk_i_id, a.i_interview_revision, c.s_email

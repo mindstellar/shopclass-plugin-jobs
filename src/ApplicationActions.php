@@ -20,13 +20,7 @@ final class ApplicationActions
 {
     public static function handle(): never
     {
-        header('Cache-Control: private, no-store');
-        if (Params::getServerParam('REQUEST_METHOD') !== 'POST') {
-            header('Allow: POST');
-            http_response_code(405);
-            exit;
-        }
-        osc_csrf_check();
+        Applications::requirePost();
         $user = Applications::userId();
         if ($user < 1) {
             osc_redirect_to(osc_user_login_url());
@@ -96,12 +90,7 @@ final class ApplicationActions
 
     private static function profileUrl(): string
     {
-        $url = osc_user_profile_url();
-        if (defined('CAREERS_THEME')) {
-            $url .= (str_contains($url, '?') ? '&' : '?') . 'view=profile';
-        }
-
-        return $url;
+        return function_exists('careers_profile_url') ? careers_profile_url(false) : osc_user_profile_url();
     }
 
     private static function apply(int $id, int $user): int

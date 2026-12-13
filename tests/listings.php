@@ -146,7 +146,7 @@ foreach ([
     check(osc_apply_filter('pre_item_edit_error', '', ['userId' => 7, 'job' => $fields]) !== '', 'Accepted invalid ' . key($change));
 }
 
-$filters = ['jobMode' => 'Hybrid', 'jobType' => 'Contract', 'jobPay' => 'hour-30', 'jobAge' => '7'];
+$filters = ['jobsOnly' => '1', 'jobMode' => 'Hybrid', 'jobType' => 'Contract', 'jobPay' => 'hour-30', 'jobAge' => '7'];
 $envelope = AlertEnvelope::fromValues(['sPattern' => 'Nurse'], $filters);
 check(AlertEnvelope::validate($envelope) == ['sPattern' => 'Nurse'] + $filters, 'Dropped a saved alert criterion');
 check(Listings::alertParams([], [
@@ -184,7 +184,7 @@ check(Listings::validate('', $prepared) !== '', 'Removed options can still be po
 JobDetails::validate($prepared['job'], $currency, $prepared['job']);
 $custom = ['userId' => 7, 'job' => ['mode' => 'Field', 'type' => 'Seasonal'] + $prepared['job']];
 check(Listings::validate('', $custom) === '', 'New options were refused');
-check(Listings::alertParams([], $filters) === ['jobAge' => '7'], 'Retired choices or hidden pay accepted as filters');
+check(Listings::alertParams([], $filters) === ['jobsOnly' => '1', 'jobAge' => '7'], 'Retired choices or hidden pay accepted as filters');
 check(Listings::filterLabels(['jobMode' => 'Field', 'jobType' => 'Seasonal']) === ['Field', 'Seasonal'], 'New filters missing');
 $custom['job']['deadline'] = date('Y-m-d', strtotime('+11 days'));
 check(Listings::validate('', $custom) !== '', 'Deadline over limit accepted');

@@ -16,10 +16,11 @@ final class SavedSearches
 {
     public const GROUP = 'jobs_searches';
     public const LIMIT = 20;
+    public const MAX_NAME = 70;
 
     public static function register(): void
     {
-        osc_add_route_hook('jobs-searches', 'jobs/searches/?$', 'jobs/searches');
+        osc_add_route_hook('jobs-searches', 'jobs/searches/?(?:\?.*)?$', 'jobs/searches');
         osc_add_hook('jobs-searches', [self::class, 'handle']);
         osc_add_hook('delete_user', static function (int $id): void {
             osc_kv_delete(self::GROUP, (string) $id);
@@ -80,8 +81,8 @@ final class SavedSearches
             $rows = self::read($user);
             if ($action === 'remove' && isset($rows[$id])) {
                 unset($rows[$id]);
-            } elseif ($name === '' || mb_strlen($name) > 70) {
-                return __('Use a search name of up to 70 characters.', 'jobs');
+            } elseif ($name === '' || mb_strlen($name) > self::MAX_NAME) {
+                return sprintf(__('Use a search name of up to %d characters.', 'jobs'), self::MAX_NAME);
             } elseif ($action === 'rename' && isset($rows[$id])) {
                 $rows[$id]['name'] = $name;
             } elseif ($action === 'save' && $search !== null) {

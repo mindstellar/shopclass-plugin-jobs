@@ -36,5 +36,8 @@ return new class implements MigrationInterface {
         if ($changes) {
             $conn->execute("ALTER TABLE $table " . implode(', ', $changes));
         }
+        $conn->execute("UPDATE $table SET dt_remind_at = DATE_SUB(dt_interview, INTERVAL 1 DAY), i_interview_revision = 1
+                        WHERE s_stage = 'interview' AND dt_interview > UTC_TIMESTAMP() AND i_interview_revision = 0
+                          AND dt_remind_at IS NULL");
     }
 };

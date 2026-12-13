@@ -41,13 +41,7 @@ final class Pipeline
 
     public static function handle(): never
     {
-        header('Cache-Control: private, no-store');
-        if (Params::getServerParam('REQUEST_METHOD') !== 'POST') {
-            header('Allow: POST');
-            http_response_code(405);
-            exit;
-        }
-        osc_csrf_check();
+        Applications::requirePost();
         $user = Applications::userId();
         if (!$user || !Listings::isEmployer($user)) {
             http_response_code(403);

@@ -409,6 +409,9 @@ final class Listings
 
     public static function alertParams(array $params, array $request): array
     {
+        if (($request['jobsOnly'] ?? null) === '1') {
+            $params['jobsOnly'] = '1';
+        }
         foreach (self::choices() as $key => [, $options]) {
             $value = $request[$key] ?? '';
             if (is_scalar($value) && isset($options[(string) $value])) {
@@ -428,7 +431,7 @@ final class Listings
     }
 
     /** Filter before pagination. Ordinary classifieds have no Jobs row. */
-    public static function openCondition(string $itemIdColumn): array
+    public static function openCondition(string $itemIdColumn, bool $jobsOnly = false): array
     {
         if (!preg_match('/^([a-zA-Z0-9_]+)\.pk_i_id$/D', $itemIdColumn, $matches)) {
             throw new InvalidArgumentException('Expected a qualified item id column.');
@@ -436,6 +439,14 @@ final class Listings
         $owner = $matches[1] . '.fk_i_user_id';
 
         [$open, $args] = self::openJob('j', $owner);
+
+        if ($jobsOnly) {
+            return [
+                'EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
+                ' j WHERE j.fk_i_item_id = ' . $itemIdColumn . ' AND ' . $open . ')',
+                $args,
+            ];
+        }
 
         return [
             'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .

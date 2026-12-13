@@ -40,7 +40,7 @@ $url = osc_esc_html(Applications::url('submit'));
                 <?php else : ?>
                     <form class="nocsrf" method="post" action="<?= $url ?>">
                         <?= ApplicationView::fields('primary', $fileId) ?>
-                        <button class="textlink" type="submit" aria-label="<?= osc_esc_html(sprintf(__('Make %s the default', 'jobs'), $name)) ?>">
+                        <button class="textlink" type="submit" aria-label="<?= osc_esc_html(sprintf(__('Make default: %s', 'jobs'), $name)) ?>">
                             <?= osc_esc_html(__('Make default', 'jobs')) ?>
                         </button>
                     </form>
@@ -49,7 +49,7 @@ $url = osc_esc_html(Applications::url('submit'));
             </div>
             <?= ApplicationView::download($resume['s_filename'], file: $fileId) ?>
             <details>
-                <summary aria-label="<?= osc_esc_html(sprintf(__('Manage %s', 'jobs'), $name)) ?>"><?= osc_esc_html(__('Manage resume', 'jobs')) ?></summary>
+                <summary aria-label="<?= osc_esc_html(sprintf(__('Manage resume: %s', 'jobs'), $name)) ?>"><?= osc_esc_html(__('Manage resume', 'jobs')) ?></summary>
                 <?php require __DIR__ . '/resume-editor.php'; ?>
                 <form class="nocsrf jobs-resume-remove" method="post" action="<?= $url ?>">
                     <?= ApplicationView::fields('remove', $fileId) ?>

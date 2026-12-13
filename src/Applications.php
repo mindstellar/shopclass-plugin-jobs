@@ -71,11 +71,29 @@ final class Applications
         return $items;
     }
 
+    public static function requirePost(): void
+    {
+        header('Cache-Control: private, no-store');
+        if (Params::getServerParam('REQUEST_METHOD') !== 'POST') {
+            header('Allow: POST');
+            http_response_code(405);
+            exit;
+        }
+        osc_csrf_check();
+    }
+
+    public static function withQuery(string $url, array $params): string
+    {
+        $query = http_build_query($params, '', '&');
+
+        return $query === '' ? $url : $url . (str_contains($url, '?') ? '&' : '?') . $query;
+    }
+
     public static function url(string $page, int $id = 0): string
     {
         $url = (string) osc_route_url('jobs-' . $page);
 
-        return $id > 0 ? $url . (str_contains($url, '?') ? '&' : '?') . 'id=' . $id : $url;
+        return $id > 0 ? self::withQuery($url, ['id' => $id]) : $url;
     }
 
     public static function userId(): int

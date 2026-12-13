@@ -71,8 +71,7 @@ final class Insights
         $search = new Search();
         $marks = implode(',', array_fill(0, count($categories), '?'));
         $search->addCondition("$item.fk_i_category_id IN ($marks)", array_column($categories, 'fk_i_category_id'));
-        $search->addJoinTable('matching', $prefix . Listings::TABLE . ' matching', "matching.fk_i_item_id = $item.pk_i_id", 'INNER');
-        Listings::onlyOpen($search);
+        Listings::conditions(['jobsOnly' => '1'], $search);
         $search->addCondition("$item.fk_i_user_id <> ?", [$user]);
         $search->addCondition("NOT EXISTS (SELECT 1 FROM {$prefix}t_jobs_application a
             WHERE a.fk_i_candidate_id = ? AND a.fk_i_item_id = $item.pk_i_id)", [$user]);

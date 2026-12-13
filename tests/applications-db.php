@@ -104,7 +104,21 @@ try {
     $revision = Store::board($owner, $item, 'Candidate')['shortlisted'][0]['revision'];
     jobs_check(Store::move($id, $owner, $revision, 'interview'), 'Could not open scheduler.');
     jobs_check(Store::find($id, $owner, true)['s_stage'] === 'shortlisted', 'Stage changed before scheduling.');
-    jobs_check(Store::review($id, $owner, 'interview', 'Confidential', '2030-01-02 16:30:00', 'Call'), 'Could not review.');
+    $schedule = static fn (string $when) => Store::review(
+        $id, $owner, 'interview', 'Confidential', $when, 'Call', zone: 'America/New_York', minutes: 45,
+        meetingUrl: 'https://meet.google.com/abc-defg-hij'
+    );
+    $reminder = static fn () => Db::scalar("SELECT dt_remind_at FROM {$prefix}t_jobs_application WHERE pk_i_id = ?", [$id]);
+    $now = time();
+    $tomorrow = gmdate('Y-m-d H:i:s', $now + 86400);
+    $later = gmdate('Y-m-d H:i:s', $now + 172800);
+    jobs_check($schedule($later) && $reminder() === $tomorrow, 'Reminder was not set for the previous day.');
+    $meeting = Store::find($id, $candidate, false);
+    jobs_check($meeting['s_interview_zone'] === 'America/New_York' && (int) $meeting['i_interview_minutes'] === 45
+        && $meeting['s_meeting_url'] === 'https://meet.google.com/abc-defg-hij', 'Interview details missing.');
+    Db::execute("UPDATE {$prefix}t_jobs_application SET dt_remind_at = NULL WHERE pk_i_id = ?", [$id]);
+    jobs_check($schedule($later) && !$reminder(), 'An unchanged interview queued a duplicate reminder.');
+    jobs_check($schedule($tomorrow) && $reminder() === gmdate('Y-m-d H:i:s', $now), 'Rescheduling did not reset the reminder.');
     jobs_check(!Store::moderate($id, ' ') && !Store::moderate($id, str_repeat('x', 301)), 'Invalid hold accepted.');
     jobs_check(Store::moderate($id, 'Contact support'), 'Could not hide application.');
     jobs_check(!Store::find($id, $owner, true) && !Store::file($id, $owner), 'Hidden submission visible.');

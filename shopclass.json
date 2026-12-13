@@ -1,9 +1,29 @@
 {
     "type": "plugin",
     "slug": "jobs",
-    "modes": ["classifieds"],
-    "categories": ["integrations"],
-    "tags": ["jobs", "applications", "recruiting"],
+    "categories": [
+        "integrations"
+    ],
+    "tags": [
+        "jobs",
+        "applications",
+        "recruiting"
+    ],
     "short_description": "Add pay ranges, deadlines, private resumes and applicant tracking to a classified job board.",
-    "license": "GPL-3.0-or-later"
+    "license": "GPL-3.0-or-later",
+    "icon": "assets/icon.svg",
+    "screenshots": [
+        {
+            "src": "assets/screenshot-1.jpg",
+            "caption": "Applicant board in Careers"
+        },
+        {
+            "src": "assets/screenshot-2.jpg",
+            "caption": "Applications and recommendations"
+        },
+        {
+            "src": "assets/screenshot-3.jpg",
+            "caption": "Interview details and application history"
+        }
+    ]
 }
