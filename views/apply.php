@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\jobs;
 
-if (!isset($item, $job)) {
+if (!isset($item, $job, $resumes)) {
     return;
 }
 ?>
@@ -36,19 +36,40 @@ if (!isset($item, $job)) {
                         <input autocomplete="email" name="email" type="email" maxlength="254" value="<?= osc_esc_html(osc_logged_user_email()) ?>" required>
                     </label>
                 </div>
-                <h3><?= osc_esc_html(__('Resume', 'jobs')) ?></h3>
-                <?php if ($saved && $saved['bytes'] > Resume::limit()) : ?>
-                    <p class="hint"><?= osc_esc_html(__('Your saved resume exceeds the current size limit. Upload a smaller PDF for this application.', 'jobs')) ?></p>
-                    <?php $saved = null; ?>
-                <?php elseif ($saved) : ?>
-                    <?= self::download($saved['s_filename']) ?>
-                    <input type="hidden" name="saved" value="<?= osc_esc_html($saved['digest']) ?>">
-                <?php endif; ?>
-                <label class="field">
-                    <?= osc_esc_html(Resume::label((bool) $saved)) ?>
-                    <input type="hidden" name="MAX_FILE_SIZE" value="<?= Resume::limit() ?>">
-                    <input name="resume" type="file" accept=".pdf,application/pdf" <?= $saved ? '' : 'required' ?>>
-                </label>
+                <?php $limit = Resume::limit();
+                $eligible = array_filter($resumes, static fn (array $file): bool => $file['bytes'] <= $limit); ?>
+                <fieldset class="jobs-resume-options">
+                    <legend><?= osc_esc_html(__('Resume', 'jobs')) ?></legend>
+                    <?php if (count($eligible) !== count($resumes)) : ?>
+                        <p class="hint"><?= osc_esc_html(__('PDFs above the current size limit cannot be selected.', 'jobs')) ?></p>
+                    <?php endif; ?>
+                    <?php foreach ($resumes as $index => $file) : ?>
+                        <div class="jobs-resume-choice">
+                            <label>
+                                <input type="radio" name="saved" value="<?= (int) $file['pk_i_id'] ?>:<?= osc_esc_html($file['digest']) ?>"
+                                    <?= !isset($eligible[$index]) ? 'disabled' : ($index === 0 ? 'checked' : '') ?>>
+                                <span>
+                                    <strong><?= osc_esc_html($file['s_label'] ?: $file['s_filename']) ?></strong>
+                                    <?php if ($file['s_label'] !== '') : ?>
+                                        <small><?= osc_esc_html($file['s_filename']) ?></small>
+                                    <?php endif; ?>
+                                    <?php if ($index === 0) : ?>
+                                        <small><?= osc_esc_html(__('Default', 'jobs')) ?></small>
+                                    <?php endif; ?>
+                                </span>
+                            </label>
+                            <?= self::download(sprintf(__('Download %s', 'jobs'), $file['s_filename']), file: (int) $file['pk_i_id']) ?>
+                        </div>
+                    <?php endforeach; ?>
+                    <label class="field">
+                        <?= osc_esc_html(Resume::label((bool) $eligible)) ?>
+                        <input type="hidden" name="MAX_FILE_SIZE" value="<?= $limit ?>">
+                        <input name="resume" type="file" accept=".pdf,application/pdf" <?= $eligible ? '' : 'required' ?>>
+                        <?php if ($eligible) : ?>
+                            <small class="hint"><?= osc_esc_html(__('An uploaded PDF takes priority over the saved selection.', 'jobs')) ?></small>
+                        <?php endif; ?>
+                    </label>
+                </fieldset>
                 <label class="field">
                     <?= osc_esc_html(__('Note to the hiring team (optional)', 'jobs')) ?>
                     <textarea name="note" rows="5" maxlength="5000"></textarea>

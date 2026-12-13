@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace mindstellar\jobs;
 
+use DomainException;
 use mindstellar\database\Db;
 use mindstellar\database\DbException;
 use mindstellar\utility\Formatting;
@@ -20,6 +21,12 @@ use mindstellar\utility\Formatting;
 /** A saved PDF is copied at submission. Changing the profile never changes a sent application. */
 final class Resume
 {
+    public const MAX_FILES = 5;
+    public const MAX_LABEL = 80;
+    private const TABLE = DB_TABLE_PREFIX . 't_jobs_resume';
+    private const METADATA = 'pk_i_id, s_label, s_filename, dt_saved, OCTET_LENGTH(b_pdf) AS bytes,
+        COALESCE(s_digest, SHA2(b_pdf, 256)) AS digest';
+    private const ORDER = ' ORDER BY b_default DESC, pk_i_id ASC';
     private const BATCH = 25;
     private const KEEP_ALL = '1000-01-01 00:00:00';
 
@@ -104,7 +111,7 @@ final class Resume
             return;
         }
         $profiles = Db::execute(
-            'DELETE FROM ' . DB_TABLE_PREFIX . 't_jobs_resume WHERE dt_saved <= ? ORDER BY dt_saved LIMIT ' . self::BATCH,
+            'DELETE FROM ' . self::TABLE . ' WHERE dt_saved <= ? ORDER BY dt_saved LIMIT ' . self::BATCH,
             [$cutoff]
         );
         $applications = Db::execute(
@@ -142,35 +149,128 @@ final class Resume
             }
         }
 
-        throw new \DomainException(self::label());
+        throw new DomainException(self::label());
     }
 
-    public static function save(int $candidateId, string $filename, string $pdfBytes): void
+    /** The first unexpired file is the default, even if a previous default expired. */
+    public static function library(int $candidateId): array
     {
-        Db::execute(
-            'INSERT INTO ' . DB_TABLE_PREFIX . 't_jobs_resume (fk_i_user_id, s_filename, b_pdf, dt_saved) VALUES (?, ?, ?, UTC_TIMESTAMP())
-             ON DUPLICATE KEY UPDATE s_filename = VALUES(s_filename), b_pdf = VALUES(b_pdf), dt_saved = VALUES(dt_saved)',
-            [$candidateId, $filename, $pdfBytes]
-        );
-    }
-
-    public static function remove(int $candidateId): void
-    {
-        Db::execute('DELETE FROM ' . DB_TABLE_PREFIX . 't_jobs_resume WHERE fk_i_user_id = ?', [$candidateId]);
-    }
-
-    public static function saved(int $candidateId, bool $withData = false): ?array
-    {
-        return Db::selectOne(
-            'SELECT s_filename, OCTET_LENGTH(b_pdf) AS bytes, ' . ($withData ? 'b_pdf' : 'SHA2(b_pdf, 256) AS digest') .
-            ' FROM ' . DB_TABLE_PREFIX . 't_jobs_resume WHERE fk_i_user_id = ? AND dt_saved > ?',
+        return Db::select(
+            'SELECT ' . self::METADATA . ' FROM ' . self::TABLE . ' WHERE fk_i_user_id = ? AND dt_saved > ?' . self::ORDER,
             [$candidateId, self::cutoff()]
         );
     }
 
-    public static function download(int $id, int $userId): never
+    public static function saved(int $candidateId, bool $withData = false, int $fileId = 0): ?array
     {
-        $file = $id > 0 ? ApplicationStore::file($id, $userId) : self::saved($userId, true);
+        $args = [$candidateId, self::cutoff()];
+        if ($fileId !== 0) {
+            $args[] = $fileId;
+        }
+
+        return Db::selectOne(
+            'SELECT ' . self::METADATA . ($withData ? ', b_pdf' : '') . ' FROM ' . self::TABLE
+            . ' WHERE fk_i_user_id = ? AND dt_saved > ?' . ($fileId !== 0 ? ' AND pk_i_id = ?' : '')
+            . self::ORDER . ' LIMIT 1',
+            $args
+        );
+    }
+
+    public static function selection(int $candidateId, string $choice): array
+    {
+        [$id, $digest] = array_pad(explode(':', $choice, 2), 2, '');
+        $file = ctype_digit($id) && (int) $id > 0 ? self::saved($candidateId, true, (int) $id) : null;
+        if (!$file || !hash_equals($file['digest'], $digest)) {
+            throw new DomainException(__('Your saved resume changed. Check the file before you apply.', 'jobs'));
+        }
+
+        return $file;
+    }
+
+    /** Serialise changes even when the library has no files yet. */
+    private static function lock(int $candidateId): array
+    {
+        if (!Db::scalar('SELECT pk_i_id FROM ' . DB_TABLE_PREFIX . 't_user WHERE pk_i_id = ? FOR UPDATE', [$candidateId])) {
+            throw new DomainException(__('Your account could not be found.', 'jobs'));
+        }
+
+        return array_map('intval', array_column(Db::select(
+            'SELECT pk_i_id FROM ' . self::TABLE . ' WHERE fk_i_user_id = ? AND dt_saved > ?' . self::ORDER . ' FOR UPDATE',
+            [$candidateId, self::cutoff()]
+        ), 'pk_i_id'));
+    }
+
+    /** Existing callers save the default. The library passes 0 to add or a file ID to edit. */
+    public static function save(int $candidateId, string $filename, string $pdfBytes): void
+    {
+        self::store($candidateId, null, '', ['s_filename' => $filename, 'b_pdf' => $pdfBytes]);
+    }
+
+    public static function store(int $candidateId, ?int $fileId, string $label, ?array $file): int
+    {
+        $label = trim($label);
+        if (mb_strlen($label) > self::MAX_LABEL) {
+            throw new DomainException(sprintf(__('Keep the resume name under %d characters.', 'jobs'), self::MAX_LABEL + 1));
+        }
+
+        return Db::transaction(static function () use ($candidateId, $fileId, $label, $file): int {
+            $ids = self::lock($candidateId);
+            $id = $fileId ?? ($ids[0] ?? 0);
+            if ($id !== 0 && !in_array($id, $ids, true)) {
+                throw new DomainException(__('This resume is no longer available.', 'jobs'));
+            }
+            if (!$file) {
+                if (!$id) {
+                    throw new DomainException(self::label());
+                }
+                Db::execute('UPDATE ' . self::TABLE . ' SET s_label = ? WHERE fk_i_user_id = ? AND pk_i_id = ?',
+                    [$label, $candidateId, $id]);
+
+                return $id;
+            }
+            $args = [$label, $file['s_filename'], $file['b_pdf'], hash('sha256', $file['b_pdf']), $candidateId];
+            if ($id) {
+                Db::execute(
+                    'UPDATE ' . self::TABLE . ' SET s_label = ?, s_filename = ?, b_pdf = ?, s_digest = ?, dt_saved = UTC_TIMESTAMP()
+                     WHERE fk_i_user_id = ? AND pk_i_id = ?', [...$args, $id]
+                );
+
+                return $id;
+            }
+            if (count($ids) >= self::MAX_FILES) {
+                throw new DomainException(__('Remove a resume before adding another.', 'jobs'));
+            }
+
+            return Db::insertGetId(
+                'INSERT INTO ' . self::TABLE . ' (s_label, s_filename, b_pdf, s_digest, fk_i_user_id, dt_saved)
+                 VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP())', $args
+            );
+        });
+    }
+
+    public static function makeDefault(int $candidateId, int $fileId): void
+    {
+        Db::transaction(static function () use ($candidateId, $fileId): void {
+            if (!in_array($fileId, self::lock($candidateId), true)) {
+                throw new DomainException(__('This resume is no longer available.', 'jobs'));
+            }
+            Db::execute('UPDATE ' . self::TABLE . ' SET b_default = (pk_i_id = ?) WHERE fk_i_user_id = ?',
+                [$fileId, $candidateId]);
+        });
+    }
+
+    public static function remove(int $candidateId, ?int $fileId = null): void
+    {
+        $fileId ??= self::saved($candidateId)['pk_i_id'] ?? null;
+        if (!$fileId || !Db::execute('DELETE FROM ' . self::TABLE . ' WHERE fk_i_user_id = ? AND pk_i_id = ?',
+            [$candidateId, $fileId])) {
+            throw new DomainException(__('This resume is no longer available.', 'jobs'));
+        }
+    }
+
+    public static function download(int $id, int $userId, int $fileId = 0): never
+    {
+        $file = $id > 0 ? ApplicationStore::file($id, $userId) : self::saved($userId, true, $fileId);
         if (!$file) {
             http_response_code(404);
             exit;

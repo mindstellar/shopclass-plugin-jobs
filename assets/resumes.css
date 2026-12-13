@@ -1,0 +1,92 @@
+.jobs-resume-entry,
+.jobs-resume-options {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.jobs-resume-entry + .jobs-resume-entry,
+.jobs-resume-remove {
+    border-block-start: 1px solid var(--line, currentColor);
+    padding-top: 1rem;
+}
+.jobs-resume-title,
+.jobs-resume-remove,
+.jobs-resume-choice,
+.jobs-resume-choice label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.85rem;
+}
+.jobs-resume-title,
+.jobs-resume-remove {
+    flex-wrap: wrap;
+}
+.jobs-resume-title small {
+    margin-inline-start: auto;
+}
+.jobs-default-file {
+    border-radius: 0.4rem;
+    padding: 0.2rem 0.55rem;
+    color: var(--blue, inherit);
+    background: var(--pale, transparent);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+.jobs-resume-entry summary,
+.jobs-new-resume summary {
+    color: var(--blue, inherit);
+    cursor: pointer;
+    padding-block: 0.5rem;
+}
+.jobs-resume-choice {
+    border: 1px solid var(--line, currentColor);
+    border-radius: 0.6rem;
+    padding-inline: 0.9rem;
+}
+.jobs-resume-choice:has(:checked) {
+    border-color: var(--blue, currentColor);
+    background: var(--pale, transparent);
+}
+.jobs-resume-choice label {
+    flex: 1;
+    min-width: 0;
+    padding-block: 0.9rem;
+    cursor: pointer;
+}
+.jobs-resume-choice label:has(:disabled) {
+    color: var(--dim, inherit);
+    cursor: not-allowed;
+}
+.jobs-resume-choice small {
+    display: block;
+}
+.jobs-resume-options .jobs-resume-choice input[type='radio'] {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+}
+.jobs-resume-choice .file:has(svg) {
+    background: none;
+    border: none;
+    padding: 0.8rem;
+    color: var(--blue, inherit);
+}
+.jobs-resume-choice .file svg:first-child {
+    display: none;
+}
+.jobs-resume-choice .file:has(svg) .grow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+.jobs-default .jobs-resume-choice {
+    flex-wrap: wrap;
+}
+.jobs-default .jobs-resume-choice .file {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
