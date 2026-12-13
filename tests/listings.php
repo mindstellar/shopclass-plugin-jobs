@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use mindstellar\jobs\JobDetails;
 use mindstellar\jobs\Listings;
+use mindstellar\jobs\ListingSettings;
 use mindstellar\search\AlertEnvelope;
 
 if (PHP_SAPI !== 'cli') {
@@ -18,6 +19,7 @@ require $shopclass . '/oc-includes/vendor/autoload.php';
 require $shopclass . '/oc-includes/osclass/helpers/hSanitize.php';
 require $shopclass . '/oc-includes/osclass/helpers/hPlugins.php';
 require dirname(__DIR__) . '/src/JobDetails.php';
+require dirname(__DIR__) . '/src/ListingSettings.php';
 require dirname(__DIR__) . '/src/Listings.php';
 
 function __(string $message, string $domain): string
@@ -25,9 +27,13 @@ function __(string $message, string $domain): string
     return $message;
 }
 
-function osc_settings_value(string $page, string $name): string
+function osc_settings_value(string $page, string $name): mixed
 {
-    return $GLOBALS['posting'] ?? 'auto';
+    if ($name === 'posting') {
+        return $GLOBALS['posting'] ?? 'auto';
+    }
+
+    return $GLOBALS['settings'][$name] ?? $GLOBALS['defaults'][$name] ?? null;
 }
 
 function osc_user_has_role(string $role, ?int $userId = null): bool
@@ -72,6 +78,9 @@ function check(bool $passed, string $message): void
     }
 }
 
+$settings = [];
+$fieldsByName = array_column(array_merge(...array_column(ListingSettings::groups(), 'fields')), null, 'name');
+$defaults = array_column($fieldsByName, 'default', 'name');
 Listings::register();
 
 $testLocale = [
@@ -159,6 +168,45 @@ $html = ob_get_clean();
 check(substr_count($html, '</textarea>') === 2, 'Tasks escaped their input');
 check(str_contains($html, 'value="Hybrid" selected'), 'Missing workplace on edit');
 check(str_contains($html, 'value="24.75"'), 'Cents lost on edit');
+
+$options = $fieldsByName['job_types'];
+check($options['sanitize']("Seasonal\r\n  Internship  \n\n") === "Seasonal\nInternship", 'Whitespace changed the options');
+check($options['validate']("Temporary\nTEMPORARY") !== null, 'Duplicate choices accepted');
+check($options['validate'](str_repeat('a', 17)) !== null, 'Oversized choice accepted');
+$settings = [
+    'workplaces' => 'Field',
+    'job_types' => "Seasonal\nInternship",
+    'max_days' => 10,
+    'salary_visibility' => 'hidden',
+];
+check(ListingSettings::deadline() === date('Y-m-d', strtotime('+10 days')), 'Default exceeded the maximum deadline');
+check(Listings::validate('', $prepared) !== '', 'Removed options can still be posted');
+JobDetails::validate($prepared['job'], $currency, $prepared['job']);
+$custom = ['userId' => 7, 'job' => ['mode' => 'Field', 'type' => 'Seasonal'] + $prepared['job']];
+check(Listings::validate('', $custom) === '', 'New options were refused');
+check(Listings::alertParams([], $filters) === ['jobAge' => '7'], 'Retired choices or hidden pay accepted as filters');
+check(Listings::filterLabels(['jobMode' => 'Field', 'jobType' => 'Seasonal']) === ['Field', 'Seasonal'], 'New filters missing');
+$custom['job']['deadline'] = date('Y-m-d', strtotime('+11 days'));
+check(Listings::validate('', $custom) !== '', 'Deadline over limit accepted');
+JobDetails::validate($custom['job'], $currency, $custom['job']);
+$custom['job']['deadline'] = ListingSettings::deadline();
+$custom['job']['apply_url'] = 'https://jobs.example.test/submit?job=1&ref=site';
+check(Listings::validate('', $custom) !== '', 'External link accepted while disabled');
+JobDetails::validate($custom['job'], $currency, $custom['job']);
+$settings['external_apply'] = 'on';
+check(Listings::validate('', $custom) === '', 'HTTPS link refused');
+foreach (['http://example.test', 'javascript:alert(1)', '//example.test', 'https://alice@example.test',
+          'https://example.test\\@bad.test', "https://example.test/\n", 'https://example.test/' . str_repeat('a', 2048)] as $url) {
+    check(!JobDetails::validLink($url), 'Invalid application link accepted');
+}
+$stored = $prepared['job'];
+ob_start();
+require dirname(__DIR__) . '/views/listing-form.php';
+$html = ob_get_clean();
+check(str_contains($html, 'value="Hybrid" selected'), 'Removed workplace lost on edit');
+check(str_contains($html, 'data-salary="hidden"') && str_contains($html, 'value="24.75"'), 'Hidden salary lost on edit');
+check(str_contains($html, 'name="job[apply_url]"'), 'Missing external application field');
+$settings = [];
 
 $activeTheme = 'careers';
 check(Listings::validate('', ['userId' => 8]) !== '', 'Missing job fields bypassed employer checks');

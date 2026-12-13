@@ -94,6 +94,25 @@ final class Listings
 
     public static function get(int $itemId): array
     {
+        $job = self::stored($itemId);
+        if (!$job) {
+            return [];
+        }
+        if (!ListingSettings::salaryVisible()) {
+            foreach (['low', 'high', 'pay', 'unit', 'unit_label'] as $key) {
+                $job[$key] = '';
+            }
+        }
+        if ($job['apply_url'] !== '' && (!ListingSettings::externalAllowed() || !JobDetails::validLink($job['apply_url']))) {
+            $job['apply_url'] = '';
+            $job['closed'] = true;
+        }
+
+        return $job;
+    }
+
+    private static function stored(int $itemId): array
+    {
         self::prime([$itemId]);
 
         return self::$cache[$itemId] ?? [];
@@ -125,8 +144,8 @@ final class Listings
         if (!$owner || $owner !== Applications::userId() || !self::isEmployer($owner)) {
             return $actions;
         }
-        $job = self::get($id);
-        if (!$job || $job['deadline'] < date('Y-m-d')) {
+        $job = self::stored($id);
+        if (!$job || ($job['apply_url'] !== '' && !ListingSettings::externalAllowed()) || $job['deadline'] < date('Y-m-d')) {
             return $actions;
         }
         $actions['jobs_availability'] = [
@@ -177,9 +196,17 @@ final class Listings
     {
         $required = self::dedicated() && Params::getParamString('action') === 'item_add_post';
         if (($required || Params::existParam('job')) && Params::getServerParam('REQUEST_METHOD') === 'POST') {
-            $job = JobDetails::fields(Params::getParamArray('job', false, true, false));
-            if (self::dedicated() || Params::getParamInt('jobs_enabled') || self::get((int) ($item['idItem'] ?? 0))) {
-                $item['job'] = $job;
+            $input = Params::getParamArray('job', false, true, false);
+            $stored = self::stored((int) ($item['idItem'] ?? 0));
+            if (self::dedicated() || Params::getParamInt('jobs_enabled') || $stored) {
+                // Keep query separators intact. JobDetails checks the unmodified URL before saving.
+                if (isset($input['apply_url'])) {
+                    $input['apply_url'] = Params::getParamArray('job', false, false, false)['apply_url'];
+                }
+                if (!empty($stored['apply_url']) && !ListingSettings::externalAllowed() && empty($input['use_local'])) {
+                    $input['apply_url'] = $stored['apply_url'];
+                }
+                $item['job'] = JobDetails::fields($input);
             }
         }
 
@@ -190,7 +217,7 @@ final class Listings
     {
         self::$pending = null;
         $id = (int) ($item['idItem'] ?? 0);
-        $stored = $id > 0 ? self::get($id) : [];
+        $stored = self::stored($id);
         $required = self::dedicated();
         if (!$stored && !$required && !self::board() && !isset($item['job'])) {
             return $errors;
@@ -206,7 +233,7 @@ final class Listings
         $currency = $stored['currency'] ?? JobDetails::currency();
         $job = $item['job'];
         try {
-            JobDetails::validate($job, $currency);
+            JobDetails::validate($job, $currency, $stored);
         } catch (InvalidArgumentException $error) {
             return $errors . $error->getMessage() . PHP_EOL;
         }
@@ -265,16 +292,16 @@ final class Listings
     {
         Db::execute(
             'INSERT INTO ' . DB_TABLE_PREFIX . self::TABLE .
-            ' (fk_i_item_id, s_mode, s_type, s_unit, s_currency, i_low, i_high, d_deadline, s_tasks, s_skills)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ' (fk_i_item_id, s_mode, s_type, s_unit, s_currency, i_low, i_high, d_deadline, s_tasks, s_skills, s_apply_url)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
              s_mode = VALUES(s_mode), s_type = VALUES(s_type), s_unit = VALUES(s_unit), s_currency = VALUES(s_currency),
              i_low = VALUES(i_low), i_high = VALUES(i_high), d_deadline = VALUES(d_deadline),
-             s_tasks = VALUES(s_tasks), s_skills = VALUES(s_skills)',
+             s_tasks = VALUES(s_tasks), s_skills = VALUES(s_skills), s_apply_url = VALUES(s_apply_url)',
             [
                 $id, $job['mode'], $job['type'], $job['unit'], $currency,
                 Money::toMicros($job['low']), Money::toMicros($job['high']),
-                $job['deadline'], $job['tasks'], $job['skills'],
+                $job['deadline'], $job['tasks'], $job['skills'], $job['apply_url'] ?? '',
             ]
         );
         unset(self::$cache[$id]);
@@ -282,7 +309,8 @@ final class Listings
 
     public static function form($categoryId = null, $itemId = 0): void
     {
-        $job = self::get((int) $itemId);
+        $stored = self::stored((int) $itemId);
+        $job = $stored;
         $optional = !self::dedicated() && !$job;
         if ($optional && !self::isEmployer() && !osc_is_admin_user_logged_in()) {
             return;
@@ -320,7 +348,7 @@ final class Listings
             }
         }
 
-        return [
+        $choices = [
             'jobMode' => [__('Workplace', 'jobs'), JobDetails::modes()],
             'jobType' => [__('Job type', 'jobs'), JobDetails::types()],
             'jobPay'  => [__('Pay', 'jobs'), $pay],
@@ -330,6 +358,11 @@ final class Listings
                 30 => __('Last 30 days', 'jobs'),
             ]],
         ];
+        if (!ListingSettings::salaryVisible()) {
+            unset($choices['jobPay']);
+        }
+
+        return $choices;
     }
 
     private static function labelledChoices(): array
@@ -402,10 +435,12 @@ final class Listings
         }
         $owner = $matches[1] . '.fk_i_user_id';
 
+        $paused = ListingSettings::externalAllowed() ? '' : "closed.s_apply_url <> '' OR ";
+
         return [
             'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
             ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn .
-            ' AND (closed.b_closed = 1 OR closed.d_deadline < ? OR NOT ' . self::employerCondition($owner) . '))',
+            ' AND (' . $paused . 'closed.b_closed = 1 OR closed.d_deadline < ? OR NOT ' . self::employerCondition($owner) . '))',
             [date('Y-m-d'), self::EMPLOYER, 'held'],
         ];
     }
@@ -421,6 +456,9 @@ final class Listings
         $item = DB_TABLE_PREFIX . 't_item';
         if (isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
             $search->addJoinTable('jobs', DB_TABLE_PREFIX . self::TABLE . ' jobs', 'jobs.fk_i_item_id = ' . $item . '.pk_i_id', 'INNER');
+            if (!ListingSettings::externalAllowed()) {
+                $search->addCondition("jobs.s_apply_url = ''");
+            }
             $search->addCondition(
                 'jobs.b_closed = 0 AND jobs.d_deadline >= ? AND ' . self::employerCondition($item . '.fk_i_user_id'),
                 [date('Y-m-d'), self::EMPLOYER, 'held']
