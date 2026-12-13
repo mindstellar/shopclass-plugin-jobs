@@ -20,11 +20,12 @@ use mindstellar\listing\ListingStore;
 final class ApplicationStore
 {
     public const STAGES = ['applied', 'review', 'interview', 'offer', 'declined'];
+    public const HOLD_LIMIT = 300;
     public const PER_PAGE = 20;
 
     private const TABLE = DB_TABLE_PREFIX . 't_jobs_application';
     private const LIST_COLUMNS = 'pk_i_id, fk_i_item_id, fk_i_employer_id, s_stage, s_title, s_company, s_name, dt_applied';
-    private const EMPLOYER = "fk_i_employer_id = ? AND s_stage <> 'withdrawn' AND EXISTS
+    private const EMPLOYER = "fk_i_employer_id = ? AND s_hold_reason IS NULL AND s_stage <> 'withdrawn' AND EXISTS
         (SELECT 1 FROM " . DB_TABLE_PREFIX . 't_item i WHERE i.pk_i_id = fk_i_item_id AND i.fk_i_user_id = fk_i_employer_id)';
 
     public static function submit(
@@ -40,7 +41,7 @@ final class ApplicationStore
         string $pdfBytes,
         ?int $timestamp = null
     ): int {
-        if ($candidateId <= 0 || $employerId <= 0 || $candidateId === $employerId || !Listings::isEmployer($employerId)) {
+        if ($candidateId <= 0 || $employerId <= 0 || $candidateId === $employerId || !Applications::canApply($candidateId) || !Listings::isEmployer($employerId)) {
             throw new \DomainException(__('You cannot apply for this job.', 'jobs'));
         }
         $date = gmdate('Y-m-d H:i:s', $timestamp ?? time());
@@ -89,26 +90,28 @@ final class ApplicationStore
             return null;
         }
         return Db::selectOne(
-            'SELECT ' . self::LIST_COLUMNS . ', s_history, s_email, s_note, s_filename, dt_interview, s_interview_info'
+            'SELECT ' . self::LIST_COLUMNS . ", s_history, s_email, s_note, s_hold_reason,
+             CASE WHEN dt_applied > ? THEN s_filename ELSE '' END AS s_filename, dt_interview, s_interview_info"
             . ($employer ? ', s_private_notes' : '') . ' FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
             . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?'),
-            [$id, $userId]
+            [Resume::cutoff(), $id, $userId]
         );
     }
 
     public static function file(int $id, int $userId): ?array
     {
         return Db::selectOne(
-            'SELECT s_filename, b_pdf FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND (fk_i_candidate_id = ? OR ('
+            'SELECT s_filename, b_pdf FROM ' . self::TABLE . " WHERE pk_i_id = ? AND dt_applied > ?
+             AND s_filename <> '' AND (fk_i_candidate_id = ? OR ("
             . self::EMPLOYER . '))',
-            [$id, $userId, Listings::isEmployer($userId) ? $userId : 0]
+            [$id, Resume::cutoff(), $userId, Listings::isEmployer($userId) ? $userId : 0]
         );
     }
 
     public static function upcoming(int $candidateId): ?array
     {
         return Db::selectOne(
-            'SELECT pk_i_id, s_company, dt_interview FROM ' . self::TABLE
+            'SELECT pk_i_id, fk_i_employer_id, s_company, dt_interview FROM ' . self::TABLE
             . " WHERE fk_i_candidate_id = ? AND s_stage = 'interview' AND dt_interview >= ? ORDER BY dt_interview LIMIT 1",
             [$candidateId, gmdate('Y-m-d H:i:s')]
         );
@@ -182,6 +185,20 @@ final class ApplicationStore
         );
     }
 
+    /** A hold never changes the hiring decision or allows a withdrawn application back in. */
+    public static function moderate(int $id, ?string $reason): bool
+    {
+        if ($reason !== null && (trim($reason) === '' || mb_strlen($reason) > self::HOLD_LIMIT)) {
+            return false;
+        }
+        $expected = $reason === null ? 'IS NOT NULL' : 'IS NULL';
+
+        return Db::execute(
+            'UPDATE ' . self::TABLE . " SET s_hold_reason = ? WHERE pk_i_id = ? AND s_stage <> 'withdrawn' AND s_hold_reason $expected",
+            [$reason, $id]
+        ) === 1;
+    }
+
     public static function canWithdraw(string $stage): bool
     {
         return in_array($stage, ['applied', 'review', 'interview'], true);
@@ -232,10 +249,14 @@ final class ApplicationStore
                 $history[] = [$stage, gmdate('Y-m-d H:i:s', $time)];
             }
             Db::execute(
-                'UPDATE ' . self::TABLE . ' SET s_stage = ?, s_history = ?, s_private_notes = ?, dt_interview = ?, s_interview_info = ? WHERE pk_i_id = ?',
+                'UPDATE ' . self::TABLE . ' SET s_stage = ?, s_hold_reason = NULL, s_history = ?, s_private_notes = ?, dt_interview = ?, s_interview_info = ? WHERE pk_i_id = ?',
                 [$stage, json_encode($history, JSON_THROW_ON_ERROR), $notes, $stage === 'interview' && $when !== '' ? $when : null,
                     $stage === 'interview' ? $info : null, $id]
             );
+
+            if ($employer && $stage !== $row['s_stage']) {
+                Db::afterCommit(static fn () => StatusMail::send($id, $stage));
+            }
 
             return true;
         });
@@ -250,10 +271,18 @@ final class ApplicationStore
             'retention' => 'deleted',
             'why' => __('Your applications and uploaded resumes are removed when you delete your account.', 'jobs'),
             'rows' => Db::select(
-                'SELECT ' . self::LIST_COLUMNS . ', s_email, s_note, s_filename, s_history, dt_interview, s_interview_info FROM '
-                . self::TABLE . ' WHERE fk_i_candidate_id = ?', [(int) $userId]
+                'SELECT ' . self::LIST_COLUMNS . ", s_email, s_note, s_hold_reason, CASE WHEN dt_applied > ? THEN s_filename ELSE '' END AS s_filename,
+                 s_history, dt_interview, s_interview_info FROM "
+                . self::TABLE . ' WHERE fk_i_candidate_id = ?', [Resume::cutoff(), (int) $userId]
             ),
         ];
+        if (osc_kv_get(Employers::GROUP, (string) $userId)) {
+            $out['data']['jobs_employer'] = [
+                'retention' => 'deleted',
+                'why' => __('Your company verification is removed when you delete your account.', 'jobs'),
+                'rows' => [['verified' => Employers::verified((int) $userId)]],
+            ];
+        }
         if ($file = Resume::saved((int) $userId)) {
             $out['data']['jobs_resume'] = [
                 'retention' => 'deleted',

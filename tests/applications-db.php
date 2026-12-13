@@ -16,6 +16,7 @@ use mindstellar\container\Container;
 use mindstellar\database\Db;
 use mindstellar\user\role\RoleService;
 use mindstellar\jobs\ApplicationStore as Store;
+use mindstellar\jobs\Applications;
 use mindstellar\jobs\Listings;
 use mindstellar\jobs\Resume;
 
@@ -46,7 +47,9 @@ $case = Db::selectOne(
      JOIN {$prefix}t_user_role r ON r.fk_i_user_id = i.fk_i_user_id AND r.s_role = ? AND r.s_state = 'held'
      WHERE j.b_closed = 0 AND j.d_deadline >= CURRENT_DATE AND NOT EXISTS (SELECT 1 FROM {$prefix}t_jobs_application a
                        WHERE a.fk_i_candidate_id = u.pk_i_id AND a.fk_i_item_id = i.pk_i_id)
-     LIMIT 1", [Listings::EMPLOYER]
+     AND NOT EXISTS (SELECT 1 FROM {$prefix}t_user_role c
+                     WHERE c.fk_i_user_id = u.pk_i_id AND c.s_role = ? AND c.s_state = 'held')
+     LIMIT 1", [Listings::EMPLOYER, Listings::EMPLOYER]
 );
 jobs_check((bool) $case, 'Install Jobs and seed users and jobs first.');
 $item = (int) $case['item'];
@@ -65,6 +68,10 @@ try {
     jobs_check(!Listings::setClosed($item, $other, true), 'Another employer could close a job.');
     jobs_check(Listings::setClosed($item, $owner, true) && !Listings::isOpen($item), 'Could not close job.');
     jobs_check(Listings::setClosed($item, $owner, false) && Listings::isOpen($item), 'Could not reopen job.');
+    Preference::getInstance()->set('employers_apply', '0', 'jobs');
+    jobs_check(!Applications::canApply($owner) && Applications::canApply($candidate), 'Wrong accounts blocked.');
+    Preference::getInstance()->set('employers_apply', '1', 'jobs');
+    jobs_check(Applications::canApply($owner), 'Employer could not apply.');
     $id = $submit();
     Resume::remove($candidate);
     jobs_check(!Resume::saved($candidate), 'Profile file not removed.');
@@ -82,6 +89,13 @@ try {
     jobs_check(!Store::review($id, $owner, 'withdrawn', ''), 'Employer could withdraw.');
     jobs_check(!Store::withdraw($id, $owner), 'Employer could withdraw as candidate.');
     jobs_check(Store::review($id, $owner, 'interview', 'Confidential', '2030-01-02 16:30:00', 'Call'), 'Could not review.');
+    jobs_check(!Store::moderate($id, ' ') && !Store::moderate($id, str_repeat('x', 301)), 'Invalid hold accepted.');
+    jobs_check(Store::moderate($id, 'Contact support'), 'Could not hide application.');
+    jobs_check(!Store::find($id, $owner, true) && !Store::file($id, $owner), 'Hidden submission visible.');
+    jobs_check(!Store::review($id, $owner, 'offer', ''), 'Hidden submission could be edited.');
+    jobs_check(Store::find($id, $candidate, false)['s_hold_reason'] === 'Contact support', 'Missing hold reason.');
+    jobs_check(Store::file($id, $candidate)['b_pdf'] === $pdf, 'Candidate lost their hidden file.');
+    jobs_check(Store::moderate($id, null), 'Could not release application.');
     $sent = Store::find($id, $candidate, false);
     jobs_check(!array_key_exists('s_private_notes', $sent) && $sent['s_interview_info'] === 'Call', 'Candidate data boundary.');
     jobs_check(Store::find($id, $owner, true)['s_private_notes'] === 'Confidential', 'Employer notes missing.');
@@ -105,7 +119,9 @@ try {
     jobs_check((bool) $visible(), 'Grant did not restore the job.');
     jobs_check(Store::file($id, $owner)['b_pdf'] === $pdf, 'Grant did not restore employer access.');
 
+    jobs_check(Store::moderate($id, 'Contact support'), 'Second hold failed.');
     jobs_check(Store::withdraw($id, $candidate), 'Withdrawal failed.');
+    jobs_check(!Store::moderate($id, null), 'Released a withdrawn application.');
     jobs_check(!Store::review($id, $owner, 'offer', ''), 'Withdrawal reversed by employer.');
     jobs_check(!Store::find($id, $owner, true) && !Store::file($id, $owner), 'Employer retained access.');
     jobs_check(Store::file($id, $candidate)['b_pdf'] === $pdf, 'Candidate lost submission.');

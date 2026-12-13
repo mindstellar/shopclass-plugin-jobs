@@ -20,11 +20,25 @@ final class Db
 
     public static function scalar(string $sql, array $params): ?string
     {
-        return $params === [42, 'review'] ? self::$email : null;
+        return in_array($params, [[42, 'review'], [42, 'withdrawn']], true) ? self::$email : null;
+    }
+}
+
+namespace mindstellar\security;
+
+final class RateLimit
+{
+    public static bool $allowed = true;
+
+    public static function hit(string $context, string $key, int $max, int $windowSeconds, bool $failOpen): bool
+    {
+        return self::$allowed && $context === 'jobs_status' && $key === '42' && $max === 6 && $windowSeconds === 3600 && !$failOpen;
     }
 }
 
 namespace mindstellar\jobs;
+
+use mindstellar\security\RateLimit;
 
 use mindstellar\database\Db;
 use RuntimeException;
@@ -95,6 +109,12 @@ if (count($mail) !== 1 || $mail[0]['to'] !== Db::$email || !str_contains($mail[0
     throw new RuntimeException('Candidate, status or private application link missing.');
 }
 
+RateLimit::$allowed = false;
+StatusMail::send(42, 'review');
+if (count($mail) !== 1) {
+    throw new RuntimeException('Rate limit ignored.');
+}
+RateLimit::$allowed = true;
 $fail = true;
 StatusMail::send(42, 'review');
 if (!$logged || count($mail) !== 2) {

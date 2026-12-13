@@ -58,7 +58,9 @@ final class Applications
 
     public static function menu(array $items): array
     {
-        $items[] = ['name' => __('Applications', 'jobs'), 'url' => self::url('applications'), 'class' => 'opt_jobs_applications'];
+        if (self::canApply(self::userId()) || self::hasHistory()) {
+            $items[] = ['name' => __('Applications', 'jobs'), 'url' => self::url('applications'), 'class' => 'opt_jobs_applications'];
+        }
         if (Listings::isEmployer()) {
             $items[] = ['name' => __('Applicants', 'jobs'), 'url' => self::url('applicants'), 'class' => 'opt_jobs_applicants'];
         }
@@ -112,6 +114,19 @@ final class Applications
         return ApplicationStore::sentForItems(self::userId(), $ids);
     }
 
+    public static function hasHistory(): bool
+    {
+        static $history = [];
+        $user = self::userId();
+
+        return $user && ($history[$user] ??= (bool) ApplicationStore::totals($user, false));
+    }
+
+    public static function canApply(int $user): bool
+    {
+        return $user > 0 && (osc_settings_value('jobs', 'employers_apply') || !Listings::isEmployer($user));
+    }
+
     public static function cta(array $item, ?array $sentIds = null): string
     {
         $user = self::userId();
@@ -129,6 +144,8 @@ final class Applications
             $label = __('View application', 'jobs');
         } elseif (!ListingStatus::isLive($item) || !Listings::isOpen($id)) {
             return '<b>' . osc_esc_html(__('Applications closed', 'jobs')) . '</b>';
+        } elseif ($user && !self::canApply($user)) {
+            return '<b>' . osc_esc_html(__('Employer accounts cannot apply', 'jobs')) . '</b>';
         } elseif ($job['apply_url'] !== '') {
             return '<a class="btn primary jobs-cta" rel="nofollow noreferrer noopener" href="' . osc_esc_html($job['apply_url']) . '">'
                 . osc_esc_html(__('Apply on employer website', 'jobs')) . '</a>';
@@ -148,7 +165,7 @@ final class Applications
         $item = $id > 0 ? \Item::getInstance()->findByPrimaryKey($id) : null;
         $owner = (int) ($item['fk_i_user_id'] ?? 0);
         $job = Listings::get($id);
-        if (!$owner || $owner === $user || !$job || $job['apply_url'] !== '' || !Listings::isEmployer($owner)
+        if (!self::canApply($user) || !$owner || $owner === $user || !$job || $job['apply_url'] !== '' || !Listings::isEmployer($owner)
             || !ListingStatus::isLive($item) || !Listings::isOpen($id)) {
             return null;
         }

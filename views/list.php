@@ -50,7 +50,8 @@ if (!isset($employer)) {
         <a class="meeting" href="<?= osc_esc_html(Applications::url('application', (int) $next['pk_i_id'])) ?>">
             <span class="date"><small><?= mb_strtoupper(self::date($next['dt_interview'], 'M')) ?></small><strong><?= self::date($next['dt_interview'], 'j') ?></strong></span>
             <span class="grow">
-                <b><?= osc_esc_html(sprintf(__('Interview with %s', 'jobs'), $next['s_company'])) ?></b>
+                <b><?= osc_esc_html(sprintf(__('Interview with %s', 'jobs'), $next['s_company'])) ?><?php
+                    self::verification((int) $next['fk_i_employer_id'], $next['s_company']); ?></b>
                 <span class="sub"><?= self::date($next['dt_interview'], 'l, g:i a T') ?></span>
             </span>
             <span class="textlink"><?= osc_esc_html(__('Details', 'jobs')) ?> <?= self::icon('arrow-right') ?></span>

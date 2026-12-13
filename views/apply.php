@@ -55,14 +55,14 @@ if (!isset($item, $job)) {
                 </label>
                 <p class="hint"><?= osc_esc_html(sprintf(__('Your contact information, resume and note will be shared with %s.', 'jobs'), $item['s_company'])) ?></p>
                 <?php if ($days = Resume::days()) : ?>
-                    <p class="hint"><?= osc_esc_html(sprintf(__('The PDF attached to this application expires %d days after you apply.', 'jobs'), $days)) ?></p>
+                    <p class="hint"><?= osc_esc_html(sprintf(_n('The PDF attached to this application expires %d day after you apply.', 'The PDF attached to this application expires %d days after you apply.', $days, 'jobs'), $days)) ?></p>
                 <?php endif; ?>
                 <button type="submit" class="btn primary"><?= osc_esc_html(__('Send application', 'jobs')) ?> <?= self::icon('arrow-right') ?></button>
             </form>
         </section>
         <aside class="bioside">
             <?= self::logo((int) $item['fk_i_user_id'], $item['s_company'], 50) ?>
-            <h2><?= osc_esc_html($item['s_company']) ?></h2>
+            <h2><?= osc_esc_html($item['s_company']) ?><?php self::verification((int) $item['fk_i_user_id'], $item['s_company']); ?></h2>
             <p><?= osc_esc_html(implode(' · ', array_filter([$item['s_city'] ?? '', $job['mode_label'], $job['type_label']]))) ?></p>
             <?php if ($job['pay'] !== '') : ?>
                 <span class="pay"><?= osc_esc_html($job['pay']) ?> <small>/ <?= osc_esc_html($job['unit_label']) ?></small></span>

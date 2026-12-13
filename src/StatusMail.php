@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace mindstellar\jobs;
 
 use mindstellar\database\Db;
+use mindstellar\security\RateLimit;
 use Throwable;
 
 final class StatusMail
@@ -26,10 +27,11 @@ final class StatusMail
             $recipient = Db::scalar(
                 'SELECT u.s_email FROM ' . DB_TABLE_PREFIX . 't_jobs_application a
                  JOIN ' . DB_TABLE_PREFIX . 't_user u ON u.pk_i_id = a.fk_i_candidate_id
-                 WHERE a.pk_i_id = ? AND a.s_stage = ? AND u.b_active = 1 AND u.b_enabled = 1',
+                 WHERE a.pk_i_id = ? AND a.s_stage = ? AND a.s_hold_reason IS NULL AND u.b_active = 1 AND u.b_enabled = 1',
                 [$applicationId, $stage]
             );
-            if (!is_string($recipient) || !osc_validate_email($recipient)) {
+            if (!is_string($recipient) || !osc_validate_email($recipient)
+                || !RateLimit::hit('jobs_status', (string) $applicationId, 6, 3600, false)) {
                 return;
             }
 

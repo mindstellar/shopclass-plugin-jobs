@@ -21,7 +21,10 @@ foreach ($rows as $row) : ?>
         <?= $employer ? self::avatar($row['s_name']) : self::logo((int) $row['fk_i_employer_id'], $row['s_company']) ?>
         <span class="grow">
             <b><?= osc_esc_html($employer ? $row['s_name'] : $row['s_title']) ?></b>
-            <small><?= osc_esc_html($employer ? $row['s_title'] : $row['s_company']) ?></small>
+            <small><?= osc_esc_html($employer ? $row['s_title'] : $row['s_company']) ?><?php
+                if (!$employer) {
+                    self::verification((int) $row['fk_i_employer_id'], $row['s_company']);
+                } ?></small>
         </span>
         <small><?= $employer ? self::date($row['dt_applied']) : sprintf(osc_esc_html(__('Sent %s', 'jobs')), self::date($row['dt_applied'])) ?></small>
         <?= self::badge($row['s_stage']) ?>

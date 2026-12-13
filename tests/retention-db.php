@@ -51,6 +51,10 @@ try {
     Preference::getInstance()->set('retention_days', '30', 'jobs');
     retention_check(!Resume::saved($user) && !ApplicationStore::file($id, $user), 'Expired download was allowed.');
     retention_check(ApplicationStore::find($id, $user, false)['s_filename'] === '', 'Expired filename remained visible.');
+    osc_apply_filter('admin_form_before_save', ['retention_days' => '365'], 'jobs');
+    Preference::getInstance()->set('retention_days', '365', 'jobs');
+    retention_check(!Resume::saved($user) && !ApplicationStore::file($id, $user), 'Longer policy restored expired files.');
+    Preference::getInstance()->set('retention_days', '0', 'jobs');
     Resume::purge();
     $stored = Db::selectOne(
         "SELECT s_filename, LENGTH(b_pdf) AS bytes, s_history FROM {$prefix}t_jobs_application WHERE pk_i_id = ?", [$id]

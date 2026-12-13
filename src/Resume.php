@@ -47,24 +47,45 @@ final class Resume
         );
     }
 
+    public static function retentionOptions(): array
+    {
+        return [
+            '0' => __('No automatic deletion', 'jobs'),
+            '30' => __('30 days', 'jobs'),
+            '90' => __('90 days', 'jobs'),
+            '180' => __('180 days', 'jobs'),
+            '365' => __('365 days', 'jobs'),
+        ];
+    }
+
     public static function days(): int
     {
         $days = (int) osc_settings_value('jobs', 'retention_days');
 
-        return in_array($days, [30, 90, 180, 365], true) ? $days : 0;
+        return isset(self::retentionOptions()[$days]) ? $days : 0;
     }
 
     public static function cutoff(?int $now = null): string
     {
         $days = self::days();
 
-        return $days ? gmdate('Y-m-d H:i:s', ($now ?? time()) - $days * 86400) : self::KEEP_ALL;
+        $cutoff = $days ? gmdate('Y-m-d H:i:s', ($now ?? time()) - $days * 86400) : self::KEEP_ALL;
+
+        return max($cutoff, (string) osc_get_preference('expired_before', 'jobs'));
+    }
+
+    /** Changing the policy must not restore access to files awaiting deletion. */
+    public static function preserveCutoff(): void
+    {
+        if (self::days()) {
+            osc_set_preference('expired_before', self::cutoff(), 'jobs');
+        }
     }
 
     /** Also run on shared hosts where the hourly task may be disabled. */
     public static function maybePurge(): void
     {
-        if (!self::days()) {
+        if (self::cutoff() === self::KEEP_ALL) {
             return;
         }
         try {

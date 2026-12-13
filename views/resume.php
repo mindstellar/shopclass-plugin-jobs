@@ -35,7 +35,7 @@ if (!isset($user) || !$user) {
         </label>
         <span class="hint"><?= osc_esc_html(__('Only you can see this file until you apply. Changes do not affect applications already sent.', 'jobs')) ?></span>
         <?php if ($days = Resume::days()) : ?>
-            <span class="hint"><?= osc_esc_html(sprintf(__('Saved resumes expire %d days after upload.', 'jobs'), $days)) ?></span>
+            <span class="hint"><?= osc_esc_html(sprintf(_n('Saved resumes expire %d day after upload.', 'Saved resumes expire %d days after upload.', $days, 'jobs'), $days)) ?></span>
         <?php endif; ?>
         <button class="btn secondary" type="submit"><?= osc_esc_html(__('Save resume', 'jobs')) ?></button>
     </form>

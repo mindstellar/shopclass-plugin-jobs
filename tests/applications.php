@@ -44,6 +44,11 @@ function osc_esc_html(string $text): string
     return htmlspecialchars($text);
 }
 
+function osc_get_preference(string $key, string $page): mixed
+{
+    return $GLOBALS['preferences'][$page][$key] ?? null;
+}
+
 function osc_settings_value(string $page, string $key): mixed
 {
     return $GLOBALS['preferences'][$page][$key] ?? null;
@@ -72,6 +77,9 @@ $preferences['jobs']['resume_mb'] = 10;
 jobs_expect(Resume::limit() <= 10485760, 'Plugin limit exceeded.');
 $uploadMax = ini_parse_quantity((string) ini_get('upload_max_filesize'));
 $postMax = ini_parse_quantity((string) ini_get('post_max_size'));
+if (($uploadMax <= 0 || $uploadMax >= 2097152) && ($postMax <= 0 || $postMax >= 2129920)) {
+    jobs_expect(Resume::limit() >= 2097152, 'Larger upload limit ignored.');
+}
 jobs_expect($uploadMax <= 0 || Resume::limit() <= $uploadMax, 'PHP upload limit exceeded.');
 jobs_expect($postMax <= 0 || Resume::limit() < $postMax, 'No space for the form fields.');
 $time = strtotime('2026-03-23 12:00:00 UTC');
@@ -80,6 +88,8 @@ $preferences['jobs']['retention_days'] = 30;
 jobs_expect(Resume::cutoff($time) === '2026-02-21 12:00:00', 'Unexpected retention cutoff.');
 $preferences['jobs']['retention_days'] = -1;
 jobs_expect(Resume::days() === 0, 'Invalid retention setting allowed deletion.');
+$preferences['jobs']['expired_before'] = '2026-02-21 12:00:00';
+jobs_expect(Resume::cutoff($time) === '2026-02-21 12:00:00', 'Expired files restored.');
 jobs_expect(!ApplicationStore::canWithdraw('declined') && ApplicationStore::canWithdraw('review'), 'Withdrawal eligibility.');
 jobs_expect(!ApplicationStore::review(1, 1, 'withdrawn', ''), 'Employer stage validation.');
 try {

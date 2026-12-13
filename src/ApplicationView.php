@@ -75,6 +75,7 @@ final class ApplicationView
     public static function rows(array $rows, bool $employer): void
     {
         if (!$employer) {
+            Employers::prime(array_column($rows, 'fk_i_employer_id'));
             (new \mindstellar\user\UserQuery())->primeAvatars(array_column($rows, 'fk_i_employer_id'));
         }
         require dirname(__DIR__) . '/views/rows.php';
@@ -109,6 +110,15 @@ final class ApplicationView
         };
 
         return '<span class="status" data-status="' . osc_esc_html($status) . '">' . osc_esc_html(self::label($stage)) . '</span>';
+    }
+
+    public static function verification(int $id, string $name): void
+    {
+        if (function_exists('careers_verification')) {
+            careers_verification($id, $name);
+        } elseif (Employers::verified($id, $name)) {
+            echo ' · ' . osc_esc_html(__('Verified employer', 'jobs'));
+        }
     }
 
     public static function logo(int $id, string $company, int $size = 42): string

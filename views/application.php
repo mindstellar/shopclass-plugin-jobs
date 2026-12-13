@@ -27,9 +27,23 @@ $owner = (int) $row['fk_i_employer_id'];
     <h1><?= osc_esc_html($row['s_title']) ?></h1>
     <?= self::badge($row['s_stage']) ?>
 </div>
-<a class="companylink" href="<?= osc_esc_html(osc_user_public_profile_url($owner)) ?>">
-    <?= self::logo($owner, $row['s_company'], 36) ?> <?= osc_esc_html($row['s_company']) ?>
-</a>
+<?php $profile = function_exists('careers_company_url') ? careers_company_url($owner) : osc_user_public_profile_url($owner); ?>
+<div class="companylink">
+    <?= self::logo($owner, $row['s_company'], 36) ?>
+    <?php if ($profile) { ?>
+        <a href="<?= osc_esc_html($profile) ?>"><?= osc_esc_html($row['s_company']) ?></a>
+    <?php } else {
+        echo osc_esc_html($row['s_company']);
+    }
+    self::verification($owner, $row['s_company']); ?>
+</div>
+<?php if ($row['s_hold_reason'] !== null) : ?>
+    <section class="jobs-hold" role="status">
+        <h2><?= osc_esc_html(__('Hidden from the employer', 'jobs')) ?></h2>
+        <p><?= osc_esc_html($row['s_hold_reason']) ?></p>
+        <a class="textlink" href="<?= osc_esc_html(osc_contact_url()) ?>"><?= osc_esc_html(__('Contact the site team', 'jobs')) ?></a>
+    </section>
+<?php endif; ?>
 <div class="pair progression">
     <section>
         <h2><?= osc_esc_html(__('Application history', 'jobs')) ?></h2>

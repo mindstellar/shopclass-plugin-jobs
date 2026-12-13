@@ -8,23 +8,60 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Language: \n"
 
-#: src/Listings.php:344
+#: src/Listings.php:377
 msgid "%1$s+ / %2$s"
 msgstr ""
 
-#: views/listing-form.php:32
+#: src/Resume.php:42
+msgid "%d KB"
+msgstr ""
+
+#: src/Resume.php:56
+msgid "180 days"
+msgstr ""
+
+#: src/Resume.php:54
+msgid "30 days"
+msgstr ""
+
+#: src/Resume.php:57
+msgid "365 days"
+msgstr ""
+
+#: src/Resume.php:55
+msgid "90 days"
+msgstr ""
+
+#: views/listing-form.php:90
+msgid "Accept applications here instead and remove the link"
+msgstr ""
+
+#: src/ListingSettings.php:52
+msgid "Accept applications here only"
+msgstr ""
+
+#: views/listing-form.php:37
 msgid "Accept job applications for this listing"
 msgstr ""
 
-#: src/JobDetails.php:92
+#: views/admin-employers.php:39
+msgid "Access granted"
+msgstr ""
+
+#: views/admin-applications.php:32
+#: views/admin-employers.php:41
+msgid "Actions"
+msgstr ""
+
+#: src/JobDetails.php:122
 msgid "Add responsibilities and requirements, up to %d characters each."
 msgstr ""
 
-#: src/ApplicationView.php:100
+#: src/ApplicationView.php:101
 msgid "All"
 msgstr ""
 
-#: views/list.php:59
+#: views/list.php:60
 msgid "All applications (%d)"
 msgstr ""
 
@@ -32,30 +69,58 @@ msgstr ""
 msgid "All jobs"
 msgstr ""
 
-#: src/Applications.php:202
+#: views/admin.php:38
+msgid "All stages"
+msgstr ""
+
+#: src/Settings.php:48
+msgid "Allow employers to apply for other jobs"
+msgstr ""
+
+#: src/ListingSettings.php:53
+msgid "Allow links to employer websites"
+msgstr ""
+
+#: src/Applications.php:225
 msgid "Applicant details"
 msgstr ""
 
-#: src/Applications.php:63
-#: src/Applications.php:201
+#: src/Applications.php:65
+#: src/Applications.php:224
 #: views/applicant.php:23
 #: views/list.php:21
 msgid "Applicants"
 msgstr ""
 
-#: src/Applications.php:200
+#: src/Applications.php:223
 msgid "Application details"
 msgstr ""
 
-#: views/application.php:35
+#: src/Admin.php:104
+msgid "Application hidden from the employer."
+msgstr ""
+
+#: views/application.php:49
 msgid "Application history"
+msgstr ""
+
+#: views/listing-form.php:81
+msgid "Application link (optional)"
+msgstr ""
+
+#: src/ListingSettings.php:49
+msgid "Application links"
+msgstr ""
+
+#: src/Admin.php:105
+msgid "Application restored."
 msgstr ""
 
 #: src/ApplicationActions.php:55
 msgid "Application sent."
 msgstr ""
 
-#: views/applicant.php:44
+#: views/applicant.php:48
 msgid "Application stage"
 msgstr ""
 
@@ -63,15 +128,21 @@ msgstr ""
 msgid "Application withdrawn."
 msgstr ""
 
-#: src/Applications.php:61
-#: src/Applications.php:199
+#: src/Admin.php:34
+#: src/Applications.php:62
+#: src/Applications.php:222
+#: src/Settings.php:44
 #: views/application.php:24
 #: views/list.php:21
-#: views/list.php:72
+#: views/list.php:73
 msgid "Applications"
 msgstr ""
 
-#: src/Applications.php:130
+#: views/admin-overview.php:34
+msgid "Applications by stage"
+msgstr ""
+
+#: src/Applications.php:146
 msgid "Applications closed"
 msgstr ""
 
@@ -79,7 +150,15 @@ msgstr ""
 msgid "Applications closed."
 msgstr ""
 
-#: src/ApplicationView.php:94
+#: views/admin-overview.php:19
+msgid "Applications in 30 days"
+msgstr ""
+
+#: views/admin-overview.php:48
+msgid "Applications received in the last 30 days"
+msgstr ""
+
+#: src/ApplicationView.php:95
 msgid "Applied"
 msgstr ""
 
@@ -87,11 +166,15 @@ msgstr ""
 msgid "Applied %s"
 msgstr ""
 
-#: views/listing-form.php:50
+#: src/Settings.php:77
+msgid "Applies to existing PDFs too. Files expire after upload or submission and are permanently deleted. Application records stay available."
+msgstr ""
+
+#: views/listing-form.php:55
 msgid "Apply by"
 msgstr ""
 
-#: views/listing-details.php:34
+#: views/listing-details.php:39
 msgid "Apply by %s"
 msgstr ""
 
@@ -99,58 +182,85 @@ msgstr ""
 msgid "Apply for %s"
 msgstr ""
 
-#: src/Applications.php:198
+#: src/Applications.php:221
 msgid "Apply for a job"
 msgstr ""
 
-#: src/Applications.php:133
+#: src/Applications.php:154
 msgid "Apply now"
+msgstr ""
+
+#: src/Applications.php:151
+msgid "Apply on employer website"
+msgstr ""
+
+#: views/admin-review.php:18
+msgid "Back to applications"
 msgstr ""
 
 #: views/apply.php:21
 msgid "Back to job"
 msgstr ""
 
+#: views/admin-applications.php:27
+#: views/admin-review.php:30
 #: views/applicant.php:35
 msgid "Candidate"
 msgstr ""
 
-#: src/ApplicationActions.php:70
-#: src/ApplicationActions.php:113
-#: src/Resume.php:50
-msgid "Choose a PDF resume up to 2 MB."
+#: views/admin.php:49
+msgid "Candidate, job or company"
 msgstr ""
 
-#: views/apply.php:45
-#: views/resume.php:32
-msgid "Choose a PDF up to 2 MB"
+#: src/Resume.php:45
+msgid "Choose a PDF up to %s"
 msgstr ""
 
-#: src/JobDetails.php:70
+#: src/JobDetails.php:117
+msgid "Choose a deadline on or before %s."
+msgstr ""
+
+#: src/Settings.php:68
+msgid "Choose a whole number from 1 to 10."
+msgstr ""
+
+#: src/JobDetails.php:91
 msgid "Choose a workplace, job type and pay period."
 msgstr ""
 
-#: views/applicant.php:53
+#: src/Settings.php:24
+msgid "Choose how employers post jobs and how the site handles applications."
+msgstr ""
+
+#: views/applicant.php:57
 msgid "Choose the Interview stage to share these details with the candidate."
 msgstr ""
 
-#: src/Listings.php:214
+#: src/Listings.php:241
 msgid "Choose today or a later application deadline."
 msgstr ""
 
-#: views/list.php:67
+#: views/admin.php:74
+msgid "Clear"
+msgstr ""
+
+#: views/list.php:68
 msgid "Clear filters"
 msgstr ""
 
-#: src/Listings.php:133
+#: src/Listings.php:152
 msgid "Close applications"
 msgstr ""
 
-#: src/Listings.php:203
+#: views/admin-employers.php:40
+msgid "Company badge"
+msgstr ""
+
+#: src/Listings.php:230
 msgid "Complete the job details before posting."
 msgstr ""
 
-#: views/application.php:65
+#: views/application.php:83
 msgid "Confirm withdrawal"
 msgstr ""
 
@@ -158,55 +268,105 @@ msgstr ""
 msgid "Contact details"
 msgstr ""
 
-#: src/JobDetails.php:38
+#: views/application.php:44
+msgid "Contact the site team"
+msgstr ""
+
+#: src/JobDetails.php:48
 msgid "Contract"
 msgstr ""
 
-#: index.php:44
+#: index.php:49
 msgid "Could not create the Jobs tables. Check the database log."
 msgstr ""
 
+#: views/admin-review.php:38
 #: views/applicant.php:37
 msgid "Cover note"
 msgstr ""
 
-#: views/applicant.php:55
+#: views/admin-overview.php:35
+msgid "Current stage of all submissions"
+msgstr ""
+
+#: src/StatusMail.php:42
+msgid "Current status"
+msgstr ""
+
+#: views/applicant.php:59
 msgid "Date and time (%s)"
 msgstr ""
 
-#: src/Listings.php:327
+#: src/Listings.php:355
 msgid "Date posted"
 msgstr ""
 
-#: src/ApplicationView.php:97
+#: src/ApplicationView.php:98
 msgid "Declined"
 msgstr ""
 
-#: views/list.php:56
+#: src/ListingSettings.php:42
+msgid "Default application period in days"
+msgstr ""
+
+#: views/list.php:57
 msgid "Details"
 msgstr ""
 
-#: src/ApplicationStore.php:260
+#: src/ApplicationStore.php:289
 msgid "Download your saved PDF from your profile."
+msgstr ""
+
+#: src/ListingSettings.php:95
+msgid "Each option must be different."
 msgstr ""
 
 #: views/apply.php:35
 msgid "Email"
 msgstr ""
 
-#: index.php:81
+#: src/Settings.php:56
+msgid "Email candidates when their application stage changes"
+msgstr ""
+
+#: src/Settings.php:57
+msgid "Emails link to the application. Interview details and hiring notes stay out of the email."
+msgstr ""
+
+#: index.php:92
+#: views/admin-employers.php:37
 msgid "Employer"
+msgstr ""
+
+#: src/Applications.php:148
+msgid "Employer accounts cannot apply"
+msgstr ""
+
+#: views/admin.php:49
+msgid "Employer name or email"
+msgstr ""
+
+#: views/admin-overview.php:21
+msgid "Employer requests"
+msgstr ""
+
+#: src/Admin.php:106
+msgid "Employer verified."
+msgstr ""
+
+#: src/Admin.php:35
+msgid "Employers"
 msgstr ""
 
 #: src/ApplicationActions.php:100
 msgid "Enter a name and a valid email address."
 msgstr ""
 
-#: src/JobDetails.php:77
+#: src/JobDetails.php:103
 msgid "Enter a positive minimum and maximum salary."
 msgstr ""
 
-#: src/JobDetails.php:86
+#: src/JobDetails.php:112
 msgid "Enter a valid application deadline."
 msgstr ""
 
@@ -214,6 +374,15 @@ msgstr ""
 msgid "Enter a valid interview date and time."
 msgstr ""
 
+#: src/ListingSettings.php:23
+msgid "Enter one option per line, up to 16 characters each. Removing an option keeps it on existing jobs."
+msgstr ""
+
+#: views/listing-form.php:88
+msgid "External links are disabled. This job is paused until you switch to this site or links are allowed again."
+msgstr ""
+
+#: views/admin.php:72
 #: views/list.php:34
 msgid "Filter"
 msgstr ""
@@ -230,27 +399,49 @@ msgstr ""
 msgid "Full name"
 msgstr ""
 
-#: src/JobDetails.php:36
+#: src/JobDetails.php:46
 msgid "Full-time"
 msgstr ""
 
-#: src/JobDetails.php:28
+#: views/admin-applications.php:22
+#: views/admin.php:38
+msgid "Hidden"
+msgstr ""
+
+#: views/admin-review.php:43
+#: views/application.php:42
+msgid "Hidden from the employer"
+msgstr ""
+
+#: views/admin-review.php:51
+msgid "Hide application"
+msgstr ""
+
+#: views/admin-review.php:47
+msgid "Hide from employer"
+msgstr ""
+
+#: src/JobDetails.php:33
 msgid "Hybrid"
 msgstr ""
 
-#: src/ApplicationView.php:95
+#: src/ApplicationView.php:96
 msgid "In review"
 msgstr ""
 
-#: index.php:84
+#: index.php:95
 msgid "Include your organisation and the roles you plan to fill."
 msgstr ""
 
-#: src/ApplicationView.php:96
+#: views/admin-employers.php:24
+msgid "Individual"
+msgstr ""
+
+#: src/ApplicationView.php:97
 msgid "Interview"
 msgstr ""
 
-#: views/applicant.php:59
+#: views/applicant.php:63
 msgid "Interview details"
 msgstr ""
 
@@ -258,76 +449,155 @@ msgstr ""
 msgid "Interview with %s"
 msgstr ""
 
-#: views/listing-details.php:21
+#: views/admin-overview.php:20
+msgid "Interviews"
+msgstr ""
+
+#: views/admin-applications.php:28
+msgid "Job"
+msgstr ""
+
+#: views/admin.php:61
+msgid "Job #%d"
+msgstr ""
+
+#: views/listing-details.php:24
 msgid "Job details"
 msgstr ""
 
-#: index.php:65
+#: src/Settings.php:32
 msgid "Job details on the post form"
+msgstr ""
+
+#: src/ListingSettings.php:22
+msgid "Job options"
 msgstr ""
 
 #: src/ApplicationActions.php:50
 msgid "Job reopened."
 msgstr ""
 
-#: src/Listings.php:325
-#: views/listing-form.php:44
+#: src/Admin.php:45
+#: src/Admin.php:77
+#: src/Settings.php:23
+msgid "Job settings"
+msgstr ""
+
+#: src/Listings.php:353
+#: views/listing-form.php:49
 msgid "Job type"
 msgstr ""
 
-#: index.php:61
+#: src/ListingSettings.php:25
+msgid "Job types"
+msgstr ""
+
+#: src/Admin.php:41
+#: src/Admin.php:75
+#: src/Admin.php:76
 msgid "Jobs"
+msgstr ""
+
+#: index.php:73
+msgid "Jobs could not finish updating. Check the database log."
+msgstr ""
+
+#: views/admin-overview.php:47
+msgid "Jobs with the most applications"
+msgstr ""
+
+#: src/Settings.php:74
+msgid "Keep resume files for"
 msgstr ""
 
 #: src/ApplicationActions.php:103
 msgid "Keep your cover note under 5,000 characters."
 msgstr ""
 
-#: src/Listings.php:328
+#: src/Listings.php:356
 msgid "Last 24 hours"
 msgstr ""
 
-#: src/Listings.php:330
+#: src/Listings.php:358
+#: views/admin.php:57
 msgid "Last 30 days"
 msgstr ""
 
-#: src/Listings.php:329
+#: src/Listings.php:357
 msgid "Last 7 days"
 msgstr ""
 
-#: src/Applications.php:97
+#: src/Applications.php:99
 msgid "Latest applicants"
 msgstr ""
 
-#: index.php:86
+#: src/ListingSettings.php:45
+msgid "Limit how far ahead employers can set a deadline. Use 0 for no limit."
+msgstr ""
+
+#: index.php:97
 msgid "Manage jobs"
 msgstr ""
 
-#: views/listing-form.php:55
+#: views/listing-form.php:62
 msgid "Maximum (%s)"
 msgstr ""
 
-#: src/JobDetails.php:81
+#: src/Settings.php:63
+msgid "Maximum PDF size (MB)"
+msgstr ""
+
+#: src/ListingSettings.php:44
+msgid "Maximum application period in days"
+msgstr ""
+
+#: src/JobDetails.php:107
 msgid "Maximum pay must be at least the minimum."
 msgstr ""
 
-#: views/listing-form.php:55
+#: views/listing-form.php:62
 msgid "Minimum (%s)"
 msgstr ""
 
-#: views/list.php:78
+#: views/admin-applications.php:31
+msgid "Moderation"
+msgstr ""
+
+#: src/ListingSettings.php:43
+msgid "New jobs start with this deadline, up to the maximum. Use 0 to leave it blank."
+msgstr ""
+
+#: views/admin.php:87
+#: views/list.php:79
 msgid "Next"
 msgstr ""
 
-#: views/list.php:65
+#: views/admin-applications.php:33
+msgid "No applications found"
+msgstr ""
+
+#: views/admin-overview.php:57
+msgid "No applications received in this period."
+msgstr ""
+
+#: views/list.php:66
 msgid "No applications yet"
 msgstr ""
 
-#: views/application.php:55
+#: src/Resume.php:53
+msgid "No automatic deletion"
+msgstr ""
+
+#: views/admin-review.php:39
+#: views/application.php:73
 msgid "No cover note added."
 msgstr ""
 
-#: views/list.php:65
+#: views/admin-employers.php:42
+msgid "No employers found"
+msgstr ""
+
+#: views/list.php:66
 msgid "No matching applicants"
 msgstr ""
 
@@ -335,92 +605,139 @@ msgstr ""
 msgid "No note attached."
 msgstr ""
 
-#: views/apply.php:49
+#: views/apply.php:53
 msgid "Note to the hiring team (optional)"
 msgstr ""
 
-#: src/ApplicationView.php:98
+#: src/Admin.php:110
+msgid "Nothing changed. Check the current details and try again."
+msgstr ""
+
+#: src/ApplicationView.php:99
 msgid "Offer"
 msgstr ""
 
-#: src/JobDetails.php:27
+#: src/JobDetails.php:32
 msgid "On-site"
 msgstr ""
 
-#: src/Listings.php:200
+#: src/Listings.php:227
 msgid "Only employers can publish or edit jobs."
 msgstr ""
 
-#: views/resume.php:35
+#: src/ListingSettings.php:39
+msgid "Only show on the job editing form"
+msgstr ""
+
+#: views/resume.php:36
 msgid "Only you can see this file until you apply. Changes do not affect applications already sent."
 msgstr ""
 
-#: index.php:71
+#: views/admin-overview.php:18
+msgid "Open jobs"
+msgstr ""
+
+#: src/Settings.php:38
 msgid "Optional on new listings"
 msgstr ""
 
-#: views/list.php:76
+#: src/Admin.php:33
+msgid "Overview"
+msgstr ""
+
+#: views/admin.php:93
+#: views/list.php:77
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: src/JobDetails.php:37
+#: src/JobDetails.php:47
 msgid "Part-time"
 msgstr ""
 
-#: src/Listings.php:326
+#: src/Listings.php:354
 msgid "Pay"
 msgstr ""
 
-#: views/listing-form.php:63
+#: src/ListingSettings.php:30
+msgid "Pay and applications"
+msgstr ""
+
+#: views/listing-form.php:70
 msgid "Pay period"
 msgstr ""
 
-#: index.php:82
+#: index.php:93
 msgid "Post jobs, review applicants and schedule interviews."
 msgstr ""
 
-#: views/list.php:74
+#: src/Settings.php:29
+msgid "Posting"
+msgstr ""
+
+#: views/admin.php:87
+#: views/list.php:75
 msgid "Previous"
 msgstr ""
 
-#: views/applicant.php:64
+#: views/applicant.php:68
 msgid "Private hiring notes"
 msgstr ""
 
-#: src/JobDetails.php:29
+#: views/admin-review.php:49
+msgid "Reason shown to the candidate"
+msgstr ""
+
+#: views/admin-applications.php:30
+#: views/admin-review.php:34
+msgid "Received"
+msgstr ""
+
+#: src/JobDetails.php:34
 msgid "Remote"
+msgstr ""
+
+#: views/admin-employers.php:30
+msgid "Remove badge"
 msgstr ""
 
 #: views/resume.php:26
 msgid "Remove saved resume"
 msgstr ""
 
-#: src/Listings.php:133
+#: src/Listings.php:152
 msgid "Reopen job"
 msgstr ""
 
-#: index.php:70
+#: src/Settings.php:37
 msgid "Required on every listing"
 msgstr ""
 
-#: index.php:69
+#: src/Settings.php:36
 msgid "Required on job board themes"
 msgstr ""
 
-#: views/listing-details.php:24
+#: views/listing-details.php:29
 msgid "Requirements"
 msgstr ""
 
-#: views/listing-form.php:69
+#: views/listing-form.php:94
 msgid "Requirements, one per line"
 msgstr ""
 
-#: views/listing-details.php:24
+#: views/listing-details.php:29
 msgid "Responsibilities"
 msgstr ""
 
-#: views/listing-form.php:69
+#: views/listing-form.php:94
 msgid "Responsibilities, one per line"
+msgstr ""
+
+#: views/admin-review.php:45
+msgid "Restore application"
+msgstr ""
+
+#: views/admin.php:86
+msgid "Result pages"
 msgstr ""
 
 #: views/apply.php:39
@@ -432,15 +749,31 @@ msgstr ""
 msgid "Resume saved."
 msgstr ""
 
+#: views/admin-applications.php:23
+msgid "Review"
+msgstr ""
+
+#: views/admin.php:45
+msgid "Review requests"
+msgstr ""
+
 #: src/ApplicationActions.php:59
 msgid "Review saved."
 msgstr ""
 
-#: views/resume.php:36
+#: views/admin.php:46
+msgid "Role settings"
+msgstr ""
+
+#: src/ListingSettings.php:34
+msgid "Salary ranges"
+msgstr ""
+
+#: views/resume.php:40
 msgid "Save resume"
 msgstr ""
 
-#: views/applicant.php:67
+#: views/applicant.php:71
 msgid "Save review"
 msgstr ""
 
@@ -448,36 +781,71 @@ msgstr ""
 msgid "Saved resume removed."
 msgstr ""
 
-#: views/applicant.php:52
+#: views/applicant.php:56
 msgid "Schedule an interview"
 msgstr ""
 
-#: views/apply.php:53
+#: views/apply.php:60
 msgid "Send application"
 msgstr ""
 
-#: views/rows.php:26
+#: views/rows.php:29
 msgid "Sent %s"
+msgstr ""
+
+#: views/admin.php:24
+msgid "Settings"
 msgstr ""
 
 #: src/ApplicationActions.php:128
 msgid "Shorten your notes or interview details and try again."
 msgstr ""
 
-#: src/Applications.php:133
+#: src/ListingSettings.php:38
+msgid "Show on job listings and in search"
+msgstr ""
+
+#: src/Applications.php:154
 msgid "Sign in to apply"
 msgstr ""
 
-#: views/application.php:64
+#: views/admin-applications.php:29
+#: views/admin-review.php:32
+#: views/admin.php:66
+msgid "Stage"
+msgstr ""
+
+#: views/admin-review.php:48
+msgid "The employer will lose access to this submission and its resume until you restore it."
+msgstr ""
+
+#: views/application.php:82
 msgid "The hiring team will lose access to your submission. You cannot apply to this job again."
+msgstr ""
+
+#: views/applicant.php:42
+#: views/application.php:71
+msgid "The resume is no longer available."
 msgstr ""
 
 #: src/ApplicationActions.php:132
 msgid "The review could not be saved. Check the application stage."
 msgstr ""
 
+#: views/listing-form.php:77
+msgid "The salary is saved privately and does not appear on the listing or in search."
+msgstr ""
+
+#: src/Settings.php:69
+msgid "The server’s upload limit also applies."
+msgstr ""
+
 #: src/ApplicationActions.php:63
 msgid "This application could not be withdrawn."
+msgstr ""
+
+#: views/admin-review.php:21
+msgid "This application no longer exists."
 msgstr ""
 
 #: src/ApplicationActions.php:48
@@ -492,71 +860,158 @@ msgstr ""
 msgid "This job is not accepting applications."
 msgstr ""
 
-#: views/apply.php:45
-msgid "Use a different PDF for this application (up to 2 MB)"
+#: src/ListingSettings.php:55
+msgid "Turning links off pauses jobs that use them until the employer switches to this site or links are allowed again."
 msgstr ""
 
-#: src/Applications.php:98
+#: src/Settings.php:51
+msgid "Turning this off blocks new applications from employer accounts. Previous applications remain available. External sites set their own rules."
+msgstr ""
+
+#: views/admin-employers.php:24
+msgid "Unverified"
+msgstr ""
+
+#: src/Resume.php:45
+msgid "Use a different PDF for this application (up to %s)"
+msgstr ""
+
+#: views/listing-form.php:84
+msgid "Use an HTTPS link to your hiring page. Leave blank to collect applications here."
+msgstr ""
+
+#: src/JobDetails.php:96
+msgid "Use an allowed HTTPS application link without a username or password."
+msgstr ""
+
+#: src/ListingSettings.php:92
+msgid "Use up to 16 characters per option. Start with a letter or number."
+msgstr ""
+
+#: src/Admin.php:107
+msgid "Verification removed."
+msgstr ""
+
+#: views/admin-employers.php:24
+msgid "Verified"
+msgstr ""
+
+#: src/ApplicationView.php:120
+#: views/listing-details.php:22
+msgid "Verified employer"
+msgstr ""
+
+#: views/admin.php:44
+msgid "Verify a company after checking its identity. A badge does not grant hiring access."
+msgstr ""
+
+#: views/admin-employers.php:30
+msgid "Verify company"
+msgstr ""
+
+#: src/Applications.php:100
 msgid "View all"
 msgstr ""
 
-#: src/Applications.php:125
+#: src/Applications.php:141
 msgid "View applicants"
 msgstr ""
 
-#: src/Applications.php:128
+#: src/Applications.php:144
 msgid "View application"
 msgstr ""
 
-#: views/application.php:56
+#: views/application.php:74
 msgid "View job"
+msgstr ""
+
+#: src/StatusMail.php:44
+msgid "View your application"
 msgstr ""
 
 #: src/ApplicationActions.php:84
 msgid "We could not save your changes. Please try again."
 msgstr ""
 
-#: views/application.php:61
+#: views/admin-employers.php:38
+msgid "Website"
+msgstr ""
+
+#: views/application.php:79
 msgid "Withdraw application"
 msgstr ""
 
-#: src/ApplicationView.php:99
+#: src/ApplicationView.php:100
 msgid "Withdrawn"
 msgstr ""
 
-#: src/Listings.php:324
-#: views/listing-form.php:38
+#: src/Listings.php:352
+#: views/listing-form.php:43
 msgid "Workplace"
 msgstr ""
 
-#: src/ApplicationStore.php:44
+#: src/ListingSettings.php:26
+msgid "Workplaces"
+msgstr ""
+
+#: src/ApplicationStore.php:45
 msgid "You cannot apply for this job."
 msgstr ""
 
-#: src/ApplicationStore.php:58
+#: src/ApplicationStore.php:59
 msgid "You have already applied for this job."
 msgstr ""
 
-#: src/ApplicationStore.php:251
+#: src/ApplicationStore.php:272
 msgid "Your applications and uploaded resumes are removed when you delete your account."
 msgstr ""
 
-#: views/apply.php:52
+#: src/ApplicationStore.php:282
+msgid "Your company verification is removed when you delete your account."
+msgstr ""
+
+#: views/apply.php:56
 msgid "Your contact information, resume and note will be shared with %s."
+msgstr ""
+
+#: src/StatusMail.php:41
+msgid "Your job application has been updated"
 msgstr ""
 
 #: src/ApplicationActions.php:109
 msgid "Your saved resume changed. Check the file before you apply."
 msgstr ""
 
-#: views/application.php:53
+#: views/apply.php:41
+msgid "Your saved resume exceeds the current size limit. Upload a smaller PDF for this application."
+msgstr ""
+
+#: views/application.php:67
 msgid "Your submission"
 msgstr ""
 
-#: src/JobDetails.php:46
+#: src/JobDetails.php:56
 msgid "hour"
 msgstr ""
 
-#: src/JobDetails.php:45
+#: src/JobDetails.php:55
 msgid "year"
 msgstr ""
+
+#: views/admin.php:76
+msgid "%d result"
+msgid_plural "%d results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: views/resume.php:38
+msgid "Saved resumes expire %d day after upload."
+msgid_plural "Saved resumes expire %d days after upload."
+msgstr[0] ""
+msgstr[1] ""
+
+#: views/apply.php:58
+msgid "The PDF attached to this application expires %d day after you apply."
+msgid_plural "The PDF attached to this application expires %d days after you apply."
+msgstr[0] ""
+msgstr[1] ""

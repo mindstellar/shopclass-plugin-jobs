@@ -435,14 +435,25 @@ final class Listings
         }
         $owner = $matches[1] . '.fk_i_user_id';
 
-        $paused = ListingSettings::externalAllowed() ? '' : "closed.s_apply_url <> '' OR ";
+        [$open, $args] = self::openJob('j', $owner);
 
         return [
             'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
-            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn .
-            ' AND (' . $paused . 'closed.b_closed = 1 OR closed.d_deadline < ? OR NOT ' . self::employerCondition($owner) . '))',
-            [date('Y-m-d'), self::EMPLOYER, 'held'],
+            ' j WHERE j.fk_i_item_id = ' . $itemIdColumn . ' AND NOT (' . $open . '))',
+            $args,
         ];
+    }
+
+    private static function openJob(string $alias, string $owner): array
+    {
+        $condition = "$alias.b_closed = 0 AND $alias.d_deadline >= ? AND " . self::employerCondition($owner);
+        $args = [date('Y-m-d'), self::EMPLOYER, 'held'];
+        if (!ListingSettings::externalAllowed()) {
+            $condition .= " AND $alias.s_apply_url = ?";
+            $args[] = '';
+        }
+
+        return [$condition, $args];
     }
 
     public static function onlyOpen(Search $search): void
@@ -454,15 +465,9 @@ final class Listings
     {
         $values = self::alertParams([], $params);
         $item = DB_TABLE_PREFIX . 't_item';
-        if (isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
+        if (($params['jobsOnly'] ?? '') === '1' || isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
             $search->addJoinTable('jobs', DB_TABLE_PREFIX . self::TABLE . ' jobs', 'jobs.fk_i_item_id = ' . $item . '.pk_i_id', 'INNER');
-            if (!ListingSettings::externalAllowed()) {
-                $search->addCondition("jobs.s_apply_url = ''");
-            }
-            $search->addCondition(
-                'jobs.b_closed = 0 AND jobs.d_deadline >= ? AND ' . self::employerCondition($item . '.fk_i_user_id'),
-                [date('Y-m-d'), self::EMPLOYER, 'held']
-            );
+            $search->addCondition(...self::openJob('jobs', $item . '.fk_i_user_id'));
         } else {
             self::onlyOpen($search);
         }
