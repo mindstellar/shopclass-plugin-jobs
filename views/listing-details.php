@@ -20,7 +20,9 @@ if (!defined('ABS_PATH')) {
 <section class="jobs-details">
     <h2><?= osc_esc_html(__('Job details', 'jobs')) ?></h2>
     <p><?= osc_esc_html($job['mode_label'] . ' · ' . $job['type_label']) ?></p>
-    <strong><?= osc_esc_html($job['pay'] . ' / ' . $job['unit_label']) ?></strong>
+    <?php if ($job['pay'] !== '') { ?>
+        <strong><?= osc_esc_html($job['pay'] . ' / ' . $job['unit_label']) ?></strong>
+    <?php } ?>
     <?php foreach (['tasks' => __('Responsibilities', 'jobs'), 'skills' => __('Requirements', 'jobs')] as $key => $label) { ?>
         <h3><?= osc_esc_html($label) ?></h3>
         <ul>

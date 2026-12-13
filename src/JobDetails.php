@@ -21,7 +21,12 @@ final class JobDetails
 {
     public const MAX_TEXT = 5000;
 
-    public static function modes(): array
+    public static function modes(string $current = ''): array
+    {
+        return ListingSettings::options('workplaces', self::defaultModes(), $current);
+    }
+
+    public static function defaultModes(): array
     {
         return [
             'On-site' => __('On-site', 'jobs'),
@@ -30,7 +35,12 @@ final class JobDetails
         ];
     }
 
-    public static function types(): array
+    public static function types(string $current = ''): array
+    {
+        return ListingSettings::options('job_types', self::defaultTypes(), $current);
+    }
+
+    public static function defaultTypes(): array
     {
         return [
             'Full-time' => __('Full-time', 'jobs'),
@@ -56,18 +66,34 @@ final class JobDetails
     public static function fields(array $data): array
     {
         $fields = [];
-        foreach (['mode', 'type', 'unit', 'low', 'high', 'deadline', 'tasks', 'skills'] as $key) {
+        foreach (['mode', 'type', 'unit', 'low', 'high', 'deadline', 'tasks', 'skills', 'apply_url'] as $key) {
             $fields[$key] = is_scalar($data[$key] ?? null) ? trim((string) $data[$key]) : '';
         }
 
         return $fields;
     }
 
-    /** Validate with the listing so a rejected job never leaves a partial post. */
-    public static function validate(array $job, string $currency): void
+    public static function validLink(string $url): bool
     {
-        if (!isset(self::modes()[$job['mode']], self::types()[$job['type']], self::units()[$job['unit']])) {
+        if (strlen($url) > 2048 || str_contains($url, '\\') || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+        $parts = parse_url($url);
+
+        return strtolower($parts['scheme'] ?? '') === 'https' && !isset($parts['user']) && !isset($parts['pass']);
+    }
+
+    public static function validate(array $job, string $currency, array $stored = []): void
+    {
+        $modes = self::modes($stored['mode'] ?? '');
+        $types = self::types($stored['type'] ?? '');
+        if (!isset($modes[$job['mode']], $types[$job['type']], self::units()[$job['unit']])) {
             throw new InvalidArgumentException(__('Choose a workplace, job type and pay period.', 'jobs'));
+        }
+
+        $url = $job['apply_url'] ?? '';
+        if ($url !== '' && (!self::validLink($url) || (!ListingSettings::externalAllowed() && $url !== ($stored['apply_url'] ?? '')))) {
+            throw new InvalidArgumentException(__('Use an allowed HTTPS application link without a username or password.', 'jobs'));
         }
 
         $decimals = Money::decimals($currency);
@@ -86,6 +112,10 @@ final class JobDetails
             throw new InvalidArgumentException(__('Enter a valid application deadline.', 'jobs'));
         }
 
+        $max = ListingSettings::deadline(true);
+        if ($max !== '' && $job['deadline'] > $max && $job['deadline'] !== ($stored['deadline'] ?? '')) {
+            throw new InvalidArgumentException(sprintf(__('Choose a deadline on or before %s.', 'jobs'), $max));
+        }
         foreach (['tasks', 'skills'] as $key) {
             if ($job[$key] === '' || mb_strlen($job[$key]) > self::MAX_TEXT) {
                 throw new InvalidArgumentException(sprintf(
@@ -133,8 +163,9 @@ final class JobDetails
             'closed'     => (bool) $row['b_closed'],
             'tasks'      => $row['s_tasks'],
             'skills'     => $row['s_skills'],
-            'mode_label' => self::modes()[$row['s_mode']] ?? '',
-            'type_label' => self::types()[$row['s_type']] ?? '',
+            'apply_url'  => $row['s_apply_url'] ?? '',
+            'mode_label' => self::defaultModes()[$row['s_mode']] ?? $row['s_mode'],
+            'type_label' => self::defaultTypes()[$row['s_type']] ?? $row['s_type'],
             'unit_label' => self::units()[$row['s_unit']] ?? '',
             'pay'        => $pay,
         ];

@@ -117,7 +117,8 @@ final class Applications
         $user = self::userId();
         $id = (int) ($item['pk_i_id'] ?? 0);
         $owner = (int) ($item['fk_i_user_id'] ?? 0);
-        if (!$id || !$owner || !Listings::get($id)) {
+        $job = Listings::get($id);
+        if (!$id || !$owner || !$job) {
             return '';
         }
         if ($owner === $user && Listings::isEmployer($owner)) {
@@ -128,6 +129,9 @@ final class Applications
             $label = __('View application', 'jobs');
         } elseif (!ListingStatus::isLive($item) || !Listings::isOpen($id)) {
             return '<b>' . osc_esc_html(__('Applications closed', 'jobs')) . '</b>';
+        } elseif ($job['apply_url'] !== '') {
+            return '<a class="btn primary jobs-cta" rel="nofollow noreferrer noopener" href="' . osc_esc_html($job['apply_url']) . '">'
+                . osc_esc_html(__('Apply on employer website', 'jobs')) . '</a>';
         } else {
             $url = self::url('apply', $id);
             $label = $user ? __('Apply now', 'jobs') : __('Sign in to apply', 'jobs');
@@ -143,7 +147,9 @@ final class Applications
     {
         $item = $id > 0 ? \Item::getInstance()->findByPrimaryKey($id) : null;
         $owner = (int) ($item['fk_i_user_id'] ?? 0);
-        if (!$owner || $owner === $user || !Listings::isEmployer($owner) || !ListingStatus::isLive($item) || !Listings::get($id) || !Listings::isOpen($id)) {
+        $job = Listings::get($id);
+        if (!$owner || $owner === $user || !$job || $job['apply_url'] !== '' || !Listings::isEmployer($owner)
+            || !ListingStatus::isLive($item) || !Listings::isOpen($id)) {
             return null;
         }
         $employer = \User::getInstance()->findByPrimaryKey($owner);
