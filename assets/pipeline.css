@@ -1,0 +1,156 @@
+.pipeline-views {
+    display: flex;
+    padding: 3px;
+    gap: 3px;
+    background: var(--tint, transparent);
+    border-radius: 10px;
+    border: 1px solid var(--line, currentColor);
+}
+.pipeline-views a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-inline: 0.85rem;
+    min-height: 40px;
+    font-weight: 650;
+    font-size: 0.94rem;
+    border-radius: 7px;
+    color: var(--dim, inherit);
+}
+.pipeline-views a[aria-current] {
+    background: var(--bg, transparent);
+    color: var(--ink, inherit);
+    box-shadow: 0 1px 4px #12254226;
+}
+.pipeline-views a:hover,
+.pipeline-card > a:hover strong {
+    color: var(--blue, inherit);
+    text-decoration: underline;
+}
+.pipeline-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+}
+.pipeline-filters label {
+    flex: 2 1 15rem;
+    position: relative;
+    min-width: 0;
+}
+.pipeline-filters svg {
+    position: absolute;
+    inset-inline-start: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--dim, currentColor);
+}
+.pipeline-filters input {
+    width: 100%;
+}
+.pipeline-filters svg + input {
+    padding-inline-start: 2.8rem;
+}
+.pipeline-filters select {
+    flex: 1 1 10rem;
+    min-width: 0;
+    max-width: 100%;
+}
+.jobs-applications .stages {
+    flex-wrap: wrap;
+    row-gap: 3px;
+}
+.pipeline-hint {
+    max-width: none;
+    color: var(--dim, inherit);
+    font-size: 0.92rem;
+    margin-bottom: 1.1rem;
+}
+.pipeline {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15.5rem, 100%), 1fr));
+    gap: 1rem;
+}
+.pipeline-lane {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    gap: 0.7rem;
+    padding: 0.7rem;
+    background: var(--tint, transparent);
+    border-radius: 12px;
+}
+.pipeline-lane.drop-target {
+    outline: 2px solid var(--ring, currentColor);
+    background: var(--pale, transparent);
+}
+.pipeline-lane h2 {
+    margin: 0;
+}
+.pipeline-lane h2 a,
+.pipeline-card form {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.pipeline-lane h2 a {
+    padding-inline-end: 0.5rem;
+    font-size: 0.94rem;
+    color: var(--body, inherit);
+    min-height: 36px;
+    letter-spacing: normal;
+}
+.pipeline-lane h2 a:hover .status {
+    text-decoration: underline;
+}
+.pipeline-lane > p {
+    margin: 0;
+    padding: 2rem 0;
+    text-align: center;
+    color: var(--dim, inherit);
+    font-size: 0.9rem;
+}
+.pipeline-card {
+    background: var(--bg, transparent);
+    border-radius: 9px;
+    border: 1px solid var(--line, currentColor);
+    min-width: 0;
+    padding: 0.9rem;
+    cursor: grab;
+}
+.pipeline-card.moving {
+    opacity: 0.5;
+}
+.pipeline-card > a {
+    display: flex;
+    align-items: start;
+    gap: 0.65rem;
+    color: var(--ink, inherit);
+    overflow-wrap: anywhere;
+}
+.pipeline-card .avatar {
+    --size: 34px;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+}
+.pipeline-card small {
+    display: block;
+    color: var(--dim, inherit);
+    font-size: 0.875rem;
+}
+.pipeline-card form {
+    margin-top: 0.85rem;
+}
+.pipeline-card form :is(select, .btn) {
+    padding: 0.5rem 0.6rem;
+    font-size: 0.90625rem;
+    min-height: 42px;
+}
+.pipeline-card select {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+}

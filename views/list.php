@@ -20,27 +20,53 @@ if (!isset($employer)) {
 <div class="between heading">
     <h1><?= osc_esc_html($employer ? __('Applicants', 'jobs') : __('Applications', 'jobs')) ?></h1>
     <?php if ($employer) : ?>
-        <form method="get" class="row nocsrf" action="<?= osc_esc_html(Applications::url('applicants')) ?>">
-            <?php if (!osc_rewrite_enabled()) : ?>
-                <input type="hidden" name="page" value="custom">
-                <input type="hidden" name="route" value="jobs-applicants">
-            <?php endif; ?>
-            <select name="id" aria-label="<?= osc_esc_html(__('Filter jobs', 'jobs')) ?>">
-                <option value=""><?= osc_esc_html(__('All jobs', 'jobs')) ?></option>
-                <?php foreach ($roles as $roleId => $title) : ?>
-                    <option value="<?= (int) $roleId ?>" <?= $job === (int) $roleId ? 'selected' : '' ?>><?= osc_esc_html($title) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button class="btn secondary" type="submit"><?= osc_esc_html(__('Filter', 'jobs')) ?></button>
-        </form>
+        <nav class="pipeline-views" aria-label="<?= osc_esc_html(__('Applicant view', 'jobs')) ?>">
+            <a href="<?= osc_esc_html(self::listUrl(true, $job, query: $query)) ?>" <?= !$board ? 'aria-current="page"' : '' ?>>
+                <?= self::icon('list-ul') ?> <?= osc_esc_html(__('List', 'jobs')) ?>
+            </a>
+            <a href="<?= osc_esc_html(self::listUrl(true, $job, query: $query, board: true)) ?>" <?= $board ? 'aria-current="page"' : '' ?>>
+                <?= self::icon('grid-1x2', 16) ?> <?= osc_esc_html(__('Board', 'jobs')) ?>
+            </a>
+        </nav>
     <?php else : ?>
         <a class="textlink" href="<?= osc_esc_html(osc_search_url()) ?>"><?= osc_esc_html(__('Find jobs', 'jobs')) ?> <?= self::icon('arrow-right', 15) ?></a>
     <?php endif; ?>
 </div>
 <?php if ($employer) : ?>
+    <form method="get" class="pipeline-filters nocsrf" action="<?= osc_esc_html(Applications::url('applicants')) ?>">
+        <?php if (!osc_rewrite_enabled()) : ?>
+            <input type="hidden" name="page" value="custom">
+            <input type="hidden" name="route" value="jobs-applicants">
+        <?php endif; ?>
+        <?php if ($board) : ?>
+            <input type="hidden" name="view" value="board">
+        <?php elseif ($stage) : ?>
+            <input type="hidden" name="stage" value="<?= osc_esc_html($stage) ?>">
+        <?php endif; ?>
+        <label>
+            <?= self::icon('search') ?>
+            <input type="search" name="q" maxlength="100" value="<?= osc_esc_html($query) ?>"
+                   placeholder="<?= osc_esc_html(__('Search by name or email', 'jobs')) ?>"
+                   aria-label="<?= osc_esc_html(__('Search by name or email', 'jobs')) ?>">
+        </label>
+        <select name="id" aria-label="<?= osc_esc_html(__('Filter jobs', 'jobs')) ?>">
+            <option value=""><?= osc_esc_html(__('All jobs', 'jobs')) ?></option>
+            <?php foreach ($roles as $roleId => $title) : ?>
+                <option value="<?= (int) $roleId ?>" <?= $job === (int) $roleId ? 'selected' : '' ?>><?= osc_esc_html($title) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button class="btn secondary" type="submit"><?= osc_esc_html(__('Filter', 'jobs')) ?></button>
+        <?php if ($job || $query !== '' || $stage) : ?>
+            <a class="textlink" href="<?= osc_esc_html(self::listUrl(true, 0, board: $board)) ?>"><?= osc_esc_html(__('Clear filters', 'jobs')) ?></a>
+        <?php endif; ?>
+    </form>
+    <?php if ($board) {
+        require __DIR__ . '/pipeline.php';
+        return;
+    } ?>
     <div class="stages">
         <?php foreach (array_merge([''], ApplicationStore::STAGES) as $tab) : ?>
-            <a class="btn link <?= $stage === $tab ? 'selected' : '' ?>" <?= $stage === $tab ? 'aria-current="page"' : '' ?> href="<?= osc_esc_html(self::listUrl(true, $job, $tab)) ?>">
+            <a class="btn link <?= $stage === $tab ? 'selected' : '' ?>" <?= $stage === $tab ? 'aria-current="page"' : '' ?> href="<?= osc_esc_html(self::listUrl(true, $job, $tab, query: $query)) ?>">
                 <?= osc_esc_html(self::label($tab)) ?> <small><?= $tab === '' ? $total : ($totals[$tab] ?? 0) ?></small>
             </a>
         <?php endforeach; ?>
@@ -64,19 +90,16 @@ if (!isset($employer)) {
 <?php else : ?>
     <div class="empty">
         <h3><?= osc_esc_html($employer ? __('No matching applicants', 'jobs') : __('No applications yet', 'jobs')) ?></h3>
-        <?php if ($employer && ($job || $stage)) : ?>
-            <a class="textlink" href="<?= osc_esc_html(Applications::url('applicants')) ?>"><?= osc_esc_html(__('Clear filters', 'jobs')) ?></a>
-        <?php endif; ?>
     </div>
 <?php endif; ?>
 <?php if ($pages > 1) : ?>
     <nav class="between sect" aria-label="<?= osc_esc_html(__('Applications', 'jobs')) ?>">
         <?php if ($number > 1) : ?>
-            <a class="textlink" href="<?= osc_esc_html(self::listUrl($employer, $job, $stage, $number - 1)) ?>"><?= osc_esc_html(__('Previous', 'jobs')) ?></a>
+            <a class="textlink" href="<?= osc_esc_html(self::listUrl($employer, $job, $stage, $number - 1, $query)) ?>"><?= osc_esc_html(__('Previous', 'jobs')) ?></a>
         <?php endif; ?>
         <span><?= osc_esc_html(sprintf(__('Page %1$d of %2$d', 'jobs'), $number, $pages)) ?></span>
         <?php if ($number < $pages) : ?>
-            <a class="textlink" href="<?= osc_esc_html(self::listUrl($employer, $job, $stage, $number + 1)) ?>"><?= osc_esc_html(__('Next', 'jobs')) ?></a>
+            <a class="textlink" href="<?= osc_esc_html(self::listUrl($employer, $job, $stage, $number + 1, $query)) ?>"><?= osc_esc_html(__('Next', 'jobs')) ?></a>
         <?php endif; ?>
     </nav>
 <?php endif; ?>

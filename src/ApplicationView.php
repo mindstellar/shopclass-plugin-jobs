@@ -40,18 +40,21 @@ final class ApplicationView
             self::$data = ['row' => $row];
         } else {
             $job = $employer ? max(0, $id) : 0;
+            $query = $employer ? Pipeline::query() : '';
+            $board = $employer && Params::getParamString('view') === 'board';
             $stage = Params::getParamString('stage');
-            if (!$employer || !in_array($stage, ApplicationStore::STAGES, true)) {
+            if (!$employer || $board || !in_array($stage, ApplicationStore::STAGES, true)) {
                 $stage = '';
             }
-            $totals = ApplicationStore::totals($user, $employer, $job);
+            $totals = ApplicationStore::totals($user, $employer, $job, $query);
             $total = array_sum($totals);
             $pages = (int) ceil(($stage ? ($totals[$stage] ?? 0) : $total) / ApplicationStore::PER_PAGE);
             $number = max(1, min($pages, Params::getParamInt('p', 1)));
-            $rows = ApplicationStore::page($user, $employer, $job, $stage, $number);
+            $rows = $board ? ApplicationStore::board($user, $job, $query)
+                : ApplicationStore::page($user, $employer, $job, $stage, $number, query: $query);
             $roles = $employer ? ApplicationStore::roles($user) : [];
             $next = !$employer ? ApplicationStore::upcoming($user) : null;
-            self::$data = compact('employer', 'job', 'stage', 'totals', 'total', 'pages', 'number', 'rows', 'roles', 'next');
+            self::$data = compact('employer', 'job', 'query', 'board', 'stage', 'totals', 'total', 'pages', 'number', 'rows', 'roles', 'next');
         }
     }
 
@@ -81,10 +84,21 @@ final class ApplicationView
         require dirname(__DIR__) . '/views/rows.php';
     }
 
-    public static function listUrl(bool $employer, int $job, string $stage = '', int $number = 1): string
-    {
+    public static function listUrl(
+        bool $employer,
+        int $job,
+        string $stage = '',
+        int $number = 1,
+        string $query = '',
+        bool $board = false
+    ): string {
         $base = Applications::url($employer ? 'applicants' : 'applications', $job);
-        $query = http_build_query(array_filter(['stage' => $stage, 'p' => $number > 1 ? $number : null]));
+        $query = http_build_query([
+            'stage' => $stage !== '' ? $stage : null,
+            'p' => $number > 1 ? $number : null,
+            'q' => $query !== '' ? $query : null,
+            'view' => $board ? 'board' : null,
+        ]);
 
         return $base . ($query === '' ? '' : (str_contains($base, '?') ? '&' : '?') . $query);
     }
@@ -94,6 +108,7 @@ final class ApplicationView
         return match ($stage) {
             'applied' => __('Applied', 'jobs'),
             'review' => __('In review', 'jobs'),
+            'shortlisted' => __('Shortlisted', 'jobs'),
             'interview' => __('Interview', 'jobs'),
             'declined' => __('Declined', 'jobs'),
             'offer' => __('Offer', 'jobs'),

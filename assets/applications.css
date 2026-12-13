@@ -106,3 +106,7 @@
         grid-template-columns: 2fr 1fr;
     }
 }
+.jobs-applications .status[data-status='Shortlisted'] {
+    color: #145653;
+    background: #ceeeec;
+}
