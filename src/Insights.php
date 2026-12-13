@@ -14,7 +14,7 @@ use Search;
 
 final class Insights
 {
-    /** Shopclass tracks views and saves by date. Count each application only once. */
+    /** Use the listing totals alongside current on-site application counts. */
     public static function performance(): array
     {
         $user = Applications::userId();

@@ -17,6 +17,8 @@ use mindstellar\event\Dispatcher;
 use mindstellar\database\Db;
 use mindstellar\jobs\Admin;
 use mindstellar\jobs\Applications;
+use mindstellar\jobs\Interviews;
+use mindstellar\jobs\Pipeline;
 use mindstellar\jobs\Employers;
 use mindstellar\jobs\Resume;
 use mindstellar\jobs\SavedSearches;
@@ -49,7 +51,7 @@ function jobs_install(): void
         error_log('Jobs migration failed: ' . $result['error']);
         throw new RuntimeException(__('Could not create the Jobs tables. Check the database log.', 'jobs'));
     }
-    osc_set_preference('schema', '3', 'jobs', 'INTEGER');
+    osc_set_preference('schema', '5', 'jobs', 'INTEGER');
     osc_reset_preferences();
 }
 
@@ -65,7 +67,7 @@ osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', static function (): void 
     osc_reset_preferences();
 });
 
-if ((int) osc_get_preference('schema', 'jobs') < 3 && osc_plugin_is_enabled(osc_plugin_relative_path(__FILE__))) {
+if ((int) osc_get_preference('schema', 'jobs') < 5 && osc_plugin_is_enabled(osc_plugin_relative_path(__FILE__))) {
     try {
         jobs_install();
     } catch (Throwable $error) {
@@ -109,4 +111,6 @@ Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static
 
 Listings::register();
 Applications::register();
+Interviews::register();
+Pipeline::register();
 SavedSearches::register();
