@@ -51,7 +51,11 @@ $owner = (int) $row['fk_i_employer_id'];
     </section>
     <section>
         <h2><?= osc_esc_html(__('Your submission', 'jobs')) ?></h2>
-        <?= self::download($row['s_filename'], $id) ?>
+        <?php if ($row['s_filename'] !== '') : ?>
+            <?= self::download($row['s_filename'], $id) ?>
+        <?php else : ?>
+            <p class="hint"><?= osc_esc_html(__('The resume is no longer available.', 'jobs')) ?></p>
+        <?php endif; ?>
         <p><?= nl2br(osc_esc_html($row['s_note'] !== '' ? $row['s_note'] : __('No cover note added.', 'jobs'))) ?></p>
         <a class="textlink" href="<?= osc_esc_html(osc_item_url_ns((int) $row['fk_i_item_id'])) ?>"><?= osc_esc_html(__('View job', 'jobs')) ?> <?= self::icon('arrow-right', 15) ?></a>
     </section>

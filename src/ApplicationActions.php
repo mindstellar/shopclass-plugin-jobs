@@ -67,7 +67,7 @@ final class ApplicationActions
                 case 'replace':
                     $file = Resume::upload();
                     if (!$file) {
-                        throw new DomainException(__('Choose a PDF resume up to 2 MB.', 'jobs'));
+                        throw new DomainException(Resume::label());
                     }
                     Resume::save($user, $file['s_filename'], $file['b_pdf']);
                     osc_add_flash_ok_message(__('Resume saved.', 'jobs'));
@@ -109,8 +109,8 @@ final class ApplicationActions
                 throw new DomainException(__('Your saved resume changed. Check the file before you apply.', 'jobs'));
             }
         }
-        if (!$file) {
-            throw new DomainException(__('Choose a PDF resume up to 2 MB.', 'jobs'));
+        if (!$file || strlen($file['b_pdf']) > Resume::limit()) {
+            throw new DomainException(Resume::label());
         }
 
         return ApplicationStore::submit(

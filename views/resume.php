@@ -28,11 +28,15 @@ if (!isset($user) || !$user) {
     <?php endif; ?>
     <form class="editor nocsrf" method="post" action="<?= osc_esc_html(Applications::url('submit')) ?>" enctype="multipart/form-data">
         <?= ApplicationView::fields('replace') ?>
+        <input type="hidden" name="MAX_FILE_SIZE" value="<?= Resume::limit() ?>">
         <label class="field">
-            <?= osc_esc_html(__('Choose a PDF up to 2 MB', 'jobs')) ?>
+            <?= osc_esc_html(Resume::label()) ?>
             <input type="file" name="resume" accept=".pdf,application/pdf" required>
         </label>
         <span class="hint"><?= osc_esc_html(__('Only you can see this file until you apply. Changes do not affect applications already sent.', 'jobs')) ?></span>
+        <?php if ($days = Resume::days()) : ?>
+            <span class="hint"><?= osc_esc_html(sprintf(__('Saved resumes expire %d days after upload.', 'jobs'), $days)) ?></span>
+        <?php endif; ?>
         <button class="btn secondary" type="submit"><?= osc_esc_html(__('Save resume', 'jobs')) ?></button>
     </form>
 </section>

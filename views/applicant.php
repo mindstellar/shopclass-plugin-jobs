@@ -36,7 +36,11 @@ $interview = $row['dt_interview'] ? date('Y-m-d\TH:i', strtotime($row['dt_interv
         <p><a class="textlink" href="mailto:<?= osc_esc_html(rawurlencode($row['s_email'])) ?>"><?= osc_esc_html($row['s_email']) ?></a></p>
         <h3><?= osc_esc_html(__('Cover note', 'jobs')) ?></h3>
         <p><?= nl2br(osc_esc_html($row['s_note'] !== '' ? $row['s_note'] : __('No note attached.', 'jobs'))) ?></p>
-        <?= self::download($row['s_filename'], $id) ?>
+        <?php if ($row['s_filename'] !== '') : ?>
+            <?= self::download($row['s_filename'], $id) ?>
+        <?php else : ?>
+            <p class="hint"><?= osc_esc_html(__('The resume is no longer available.', 'jobs')) ?></p>
+        <?php endif; ?>
     </section>
     <form class="editor review nocsrf" method="post" action="<?= osc_esc_html(Applications::url('submit')) ?>">
         <?= self::fields('review', $id) ?>

@@ -44,6 +44,11 @@ function osc_esc_html(string $text): string
     return htmlspecialchars($text);
 }
 
+function osc_settings_value(string $page, string $key): mixed
+{
+    return $GLOBALS['preferences'][$page][$key] ?? null;
+}
+
 function osc_route_url(string $route): string
 {
     return '/index.php?page=custom&route=' . $route;
@@ -61,6 +66,20 @@ jobs_expect(!Resume::valid('Resume.pdf', $pdf . '<html>'), 'Trailing non-PDF byt
 jobs_expect(!Resume::valid('Resume.pdf', "%PDF-1.7\n" . str_repeat('X', 2097153) . '\n%%EOF'), 'Oversized document.');
 jobs_expect(!Resume::valid('Resume.pdf', 'Plain text'), 'Missing header.');
 jobs_expect(!Resume::valid('Resume.pdf', '%PDF-1.4'), 'Truncated file.');
+$preferences['jobs']['resume_mb'] = 1;
+jobs_expect(!Resume::valid('Large.pdf', "%PDF-1.7\n" . str_repeat('X', 1048576) . "\n%%EOF"), 'Configured upload limit ignored.');
+$preferences['jobs']['resume_mb'] = 10;
+jobs_expect(Resume::limit() <= 10485760, 'Plugin limit exceeded.');
+$uploadMax = ini_parse_quantity((string) ini_get('upload_max_filesize'));
+$postMax = ini_parse_quantity((string) ini_get('post_max_size'));
+jobs_expect($uploadMax <= 0 || Resume::limit() <= $uploadMax, 'PHP upload limit exceeded.');
+jobs_expect($postMax <= 0 || Resume::limit() < $postMax, 'No space for the form fields.');
+$time = strtotime('2026-03-23 12:00:00 UTC');
+jobs_expect(Resume::cutoff($time) < '1970-01-01', 'Retention should be off by default.');
+$preferences['jobs']['retention_days'] = 30;
+jobs_expect(Resume::cutoff($time) === '2026-02-21 12:00:00', 'Unexpected retention cutoff.');
+$preferences['jobs']['retention_days'] = -1;
+jobs_expect(Resume::days() === 0, 'Invalid retention setting allowed deletion.');
 jobs_expect(!ApplicationStore::canWithdraw('declined') && ApplicationStore::canWithdraw('review'), 'Withdrawal eligibility.');
 jobs_expect(!ApplicationStore::review(1, 1, 'withdrawn', ''), 'Employer stage validation.');
 try {
