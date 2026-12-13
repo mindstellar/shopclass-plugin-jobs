@@ -283,11 +283,16 @@ final class ApplicationStore
                 'rows' => [['verified' => Employers::verified((int) $userId)]],
             ];
         }
-        if ($file = Resume::saved((int) $userId)) {
+        if ($files = Resume::library((int) $userId)) {
             $out['data']['jobs_resume'] = [
                 'retention' => 'deleted',
-                'why' => __('Download your saved PDF from your profile.', 'jobs'),
-                'rows' => [['s_filename' => $file['s_filename']]],
+                'why' => __('Download your saved PDFs from your profile.', 'jobs'),
+                'rows' => array_map(static fn (array $file): array => [
+                    's_filename' => $file['s_filename'],
+                    's_label' => $file['s_label'],
+                    'dt_saved' => $file['dt_saved'],
+                    'default' => $file['pk_i_id'] === $files[0]['pk_i_id'],
+                ], $files),
             ];
         }
 

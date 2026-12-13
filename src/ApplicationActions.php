@@ -37,7 +37,7 @@ final class ApplicationActions
             'apply' => Applications::url('apply', $id),
             'review' => Applications::url('applicant', $id),
             'withdraw' => Applications::url('application', $id),
-            'replace', 'remove' => osc_user_profile_url(),
+            'add', 'replace', 'primary', 'remove' => self::profileUrl(),
             default => osc_user_dashboard_url(),
         };
         try {
@@ -64,16 +64,23 @@ final class ApplicationActions
                     }
                     osc_add_flash_ok_message(__('Application withdrawn.', 'jobs'));
                     break;
+                case 'add':
                 case 'replace':
-                    $file = Resume::upload();
-                    if (!$file) {
-                        throw new DomainException(Resume::label());
+                    if ($action === 'replace' && $id < 1) {
+                        throw new DomainException(__('This resume is no longer available.', 'jobs'));
                     }
-                    Resume::save($user, $file['s_filename'], $file['b_pdf']);
+                    Resume::store($user, $action === 'add' ? 0 : $id, Params::getParamString('label', false, true, false), Resume::upload());
                     osc_add_flash_ok_message(__('Resume saved.', 'jobs'));
                     break;
+                case 'primary':
+                    Resume::makeDefault($user, $id);
+                    osc_add_flash_ok_message(__('Default resume updated.', 'jobs'));
+                    break;
                 case 'remove':
-                    Resume::remove($user);
+                    if (Params::getParamString('confirm') !== 'yes') {
+                        throw new DomainException(__('Confirm that you want to remove this resume.', 'jobs'));
+                    }
+                    Resume::remove($user, $id);
                     osc_add_flash_ok_message(__('Saved resume removed.', 'jobs'));
                     break;
             }
@@ -85,6 +92,16 @@ final class ApplicationActions
         }
         osc_redirect_to($back);
         exit;
+    }
+
+    private static function profileUrl(): string
+    {
+        $url = osc_user_profile_url();
+        if (defined('CAREERS_THEME')) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . 'view=profile';
+        }
+
+        return $url;
     }
 
     private static function apply(int $id, int $user): int
@@ -104,10 +121,7 @@ final class ApplicationActions
         }
         $file = Resume::upload();
         if (!$file && Params::getParamString('saved') !== '') {
-            $file = Resume::saved($user, true);
-            if (!$file || !hash_equals(hash('sha256', $file['b_pdf']), Params::getParamString('saved'))) {
-                throw new DomainException(__('Your saved resume changed. Check the file before you apply.', 'jobs'));
-            }
+            $file = Resume::selection($user, Params::getParamString('saved'));
         }
         if (!$file || strlen($file['b_pdf']) > Resume::limit()) {
             throw new DomainException(Resume::label());

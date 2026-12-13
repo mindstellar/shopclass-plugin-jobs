@@ -28,7 +28,7 @@ final class ApplicationView
                 osc_add_flash_info_message(__('This job is not accepting applications.', 'jobs'));
                 osc_redirect_to(osc_search_url());
             }
-            self::$data = ['item' => $item, 'job' => Listings::get($id), 'saved' => Resume::saved($user)];
+            self::$data = ['item' => $item, 'job' => Listings::get($id), 'resumes' => Resume::library($user)];
         } elseif ($page === 'application' || $page === 'applicant') {
             $row = ApplicationStore::find($id, $user, $employer);
             if (!$row) {
@@ -148,9 +148,14 @@ final class ApplicationView
         return osc_esc_html(osc_format_date($utc . ' UTC', $format));
     }
 
-    public static function download(string $name, int $id = 0): string
+    public static function download(string $name, int $id = 0, int $file = 0): string
     {
-        return '<a class="file" href="' . osc_esc_html(Applications::url('resume', $id)) . '">'
+        $url = Applications::url('resume', $id);
+        if ($file > 0) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . 'file=' . $file;
+        }
+
+        return '<a class="file" href="' . osc_esc_html($url) . '">'
             . self::icon('file-earmark-text', 21) . '<span class="grow">' . osc_esc_html($name)
             . '</span>' . self::icon('download') . '</a>';
     }

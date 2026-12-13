@@ -43,6 +43,9 @@ final class Applications
         });
         osc_add_hook('header', static function (): void {
             if (self::page() || osc_is_user_profile()) {
+                if (osc_is_user_profile() || self::page() === 'apply') {
+                    osc_enqueue_style('jobs-resumes', osc_plugin_url(dirname(__DIR__) . '/index.php') . 'assets/resumes.css');
+                }
                 osc_enqueue_style('jobs-applications', osc_plugin_url(dirname(__DIR__) . '/index.php') . 'assets/applications.css');
             }
         }, 1);
@@ -104,7 +107,7 @@ final class Applications
     public static function resumeField(): void
     {
         if ($user = self::userId()) {
-            $saved = Resume::saved($user);
+            $resumes = Resume::library($user);
             require dirname(__DIR__) . '/views/resume.php';
         }
     }
@@ -186,7 +189,7 @@ final class Applications
             http_response_code(404);
             exit;
         }
-        Resume::download(Params::getParamInt('id'), $user);
+        Resume::download(Params::getParamInt('id'), $user, Params::getParamInt('file'));
     }
 
     public static function page(): string
