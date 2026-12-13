@@ -37,12 +37,16 @@ if (!isset($item, $job)) {
                     </label>
                 </div>
                 <h3><?= osc_esc_html(__('Resume', 'jobs')) ?></h3>
-                <?php if ($saved) : ?>
+                <?php if ($saved && $saved['bytes'] > Resume::limit()) : ?>
+                    <p class="hint"><?= osc_esc_html(__('Your saved resume exceeds the current size limit. Upload a smaller PDF for this application.', 'jobs')) ?></p>
+                    <?php $saved = null; ?>
+                <?php elseif ($saved) : ?>
                     <?= self::download($saved['s_filename']) ?>
                     <input type="hidden" name="saved" value="<?= osc_esc_html($saved['digest']) ?>">
                 <?php endif; ?>
                 <label class="field">
-                    <?= osc_esc_html($saved ? __('Use a different PDF for this application (up to 2 MB)', 'jobs') : __('Choose a PDF up to 2 MB', 'jobs')) ?>
+                    <?= osc_esc_html(Resume::label((bool) $saved)) ?>
+                    <input type="hidden" name="MAX_FILE_SIZE" value="<?= Resume::limit() ?>">
                     <input name="resume" type="file" accept=".pdf,application/pdf" <?= $saved ? '' : 'required' ?>>
                 </label>
                 <label class="field">
@@ -50,6 +54,9 @@ if (!isset($item, $job)) {
                     <textarea name="note" rows="5" maxlength="5000"></textarea>
                 </label>
                 <p class="hint"><?= osc_esc_html(sprintf(__('Your contact information, resume and note will be shared with %s.', 'jobs'), $item['s_company'])) ?></p>
+                <?php if ($days = Resume::days()) : ?>
+                    <p class="hint"><?= osc_esc_html(sprintf(__('The PDF attached to this application expires %d days after you apply.', 'jobs'), $days)) ?></p>
+                <?php endif; ?>
                 <button type="submit" class="btn primary"><?= osc_esc_html(__('Send application', 'jobs')) ?> <?= self::icon('arrow-right') ?></button>
             </form>
         </section>
