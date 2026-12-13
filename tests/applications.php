@@ -91,6 +91,9 @@ jobs_expect(Resume::days() === 0, 'Invalid retention setting allowed deletion.')
 $preferences['jobs']['expired_before'] = '2026-02-21 12:00:00';
 jobs_expect(Resume::cutoff($time) === '2026-02-21 12:00:00', 'Expired files restored.');
 jobs_expect(!ApplicationStore::canWithdraw('declined') && ApplicationStore::canWithdraw('review'), 'Withdrawal eligibility.');
+jobs_expect(ApplicationStore::canWithdraw('shortlisted') && ApplicationView::label('shortlisted') === 'Shortlisted', 'Shortlist stage.');
+$board = ApplicationView::listUrl(true, 3, query: 'Anne & René', board: true);
+jobs_expect(str_ends_with($board, '&id=3&q=Anne+%26+Ren%C3%A9&view=board'), 'Board filters lost.');
 jobs_expect(!ApplicationStore::review(1, 1, 'withdrawn', ''), 'Employer stage validation.');
 try {
     ApplicationStore::submit(1, 2, 2, '', '', '', '', '', '', '');

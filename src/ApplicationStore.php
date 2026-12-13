@@ -19,12 +19,13 @@ use mindstellar\listing\ListingStore;
 
 final class ApplicationStore
 {
-    public const STAGES = ['applied', 'review', 'interview', 'offer', 'declined'];
+    public const STAGES = ['applied', 'review', 'shortlisted', 'interview', 'offer', 'declined'];
     public const HOLD_LIMIT = 300;
     public const PER_PAGE = 20;
 
     private const TABLE = DB_TABLE_PREFIX . 't_jobs_application';
     private const LIST_COLUMNS = 'pk_i_id, fk_i_item_id, fk_i_employer_id, s_stage, s_title, s_company, s_name, dt_applied';
+    private const REVISION = "SHA2(CONCAT_WS('|', pk_i_id, s_stage, s_history, i_interview_revision), 256)";
     private const EMPLOYER = "fk_i_employer_id = ? AND s_hold_reason IS NULL AND s_stage <> 'withdrawn' AND EXISTS
         (SELECT 1 FROM " . DB_TABLE_PREFIX . 't_item i WHERE i.pk_i_id = fk_i_item_id AND i.fk_i_user_id = fk_i_employer_id)';
 
@@ -147,32 +148,49 @@ final class ApplicationStore
         return array_map('intval', array_column($rows, 'total', 'fk_i_item_id'));
     }
 
-    public static function totals(int $user, bool $employer, int $job = 0): array
+    private static function filters(int $user, bool $employer, int $job, string $query): array
     {
-        if ($employer && !Listings::isEmployer($user)) {
-            return [];
-        }
-        $rows = Db::select(
-            'SELECT s_stage, COUNT(*) AS total FROM ' . self::TABLE . ' WHERE '
-            . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?')
-            . ($job ? ' AND fk_i_item_id = ?' : '') . ' GROUP BY s_stage',
-            $job ? [$user, $job] : [$user]
-        );
-
-        return array_map('intval', array_column($rows, 'total', 's_stage'));
-    }
-
-    public static function page(int $user, bool $employer, int $job = 0, string $stage = '', int $page = 1, int $limit = self::PER_PAGE): array
-    {
-        if ($employer && !Listings::isEmployer($user)) {
-            return [];
-        }
         $where = $employer ? self::EMPLOYER : 'fk_i_candidate_id = ?';
         $args = [$user];
         if ($job > 0) {
             $where .= ' AND fk_i_item_id = ?';
             $args[] = $job;
         }
+        if ($employer && $query !== '') {
+            $where .= ' AND (LOCATE(?, s_name) OR LOCATE(?, s_email))';
+            array_push($args, $query, $query);
+        }
+
+        return [$where, $args];
+    }
+
+    public static function totals(int $user, bool $employer, int $job = 0, string $query = ''): array
+    {
+        if ($employer && !Listings::isEmployer($user)) {
+            return [];
+        }
+        [$where, $args] = self::filters($user, $employer, $job, $query);
+        $rows = Db::select(
+            'SELECT s_stage, COUNT(*) AS total FROM ' . self::TABLE . " WHERE $where GROUP BY s_stage",
+            $args
+        );
+
+        return array_map('intval', array_column($rows, 'total', 's_stage'));
+    }
+
+    public static function page(
+        int $user,
+        bool $employer,
+        int $job = 0,
+        string $stage = '',
+        int $page = 1,
+        int $limit = self::PER_PAGE,
+        string $query = ''
+    ): array {
+        if ($employer && !Listings::isEmployer($user)) {
+            return [];
+        }
+        [$where, $args] = self::filters($user, $employer, $job, $query);
         if ($stage !== '') {
             $where .= ' AND s_stage = ?';
             $args[] = $stage;
@@ -183,6 +201,50 @@ final class ApplicationStore
             . ' ORDER BY dt_applied DESC, pk_i_id DESC LIMIT ' . $limit . ' OFFSET ' . (($page - 1) * $limit),
             $args
         );
+    }
+
+    /** Bound each column separately so a busy stage cannot crowd out the others. */
+    public static function board(int $user, int $job, string $query): array
+    {
+        if (!Listings::isEmployer($user)) {
+            return [];
+        }
+        [$where, $args] = self::filters($user, true, $job, $query);
+        $one = '(SELECT ' . self::LIST_COLUMNS . ', ' . self::REVISION . ' AS revision FROM ' . self::TABLE
+            . " WHERE $where AND s_stage = ? ORDER BY dt_applied DESC, pk_i_id DESC LIMIT 5)";
+        $params = [];
+        foreach (self::STAGES as $stage) {
+            array_push($params, ...$args);
+            $params[] = $stage;
+        }
+        $sql = implode(' UNION ALL ', array_fill(0, count(self::STAGES), $one));
+        $columns = [];
+        foreach (Db::select($sql . ' ORDER BY dt_applied DESC, pk_i_id DESC', $params) as $row) {
+            $columns[$row['s_stage']][] = $row;
+        }
+
+        return $columns;
+    }
+
+    public static function move(int $id, int $user, string $revision, string $stage): bool
+    {
+        if (!in_array($stage, self::STAGES, true) || !Listings::isEmployer($user)) {
+            return false;
+        }
+
+        return Db::transaction(static function () use ($id, $user, $revision, $stage): bool {
+            $row = Db::selectOne(
+                'SELECT s_stage, s_private_notes, ' . self::REVISION . ' AS revision FROM ' . self::TABLE
+                . ' WHERE pk_i_id = ? AND ' . self::EMPLOYER . ' FOR UPDATE',
+                [$id, $user]
+            );
+            if (!$row || $row['s_stage'] === $stage || !hash_equals($row['revision'], $revision)) {
+                return false;
+            }
+
+            // The scheduling form commits the interview only after the employer supplies the time.
+            return $stage === 'interview' || self::review($id, $user, $stage, (string) $row['s_private_notes']);
+        });
     }
 
     /** A hold never changes the hiring decision or allows a withdrawn application back in. */
@@ -201,7 +263,7 @@ final class ApplicationStore
 
     public static function canWithdraw(string $stage): bool
     {
-        return in_array($stage, ['applied', 'review', 'interview'], true);
+        return in_array($stage, ['applied', 'review', 'shortlisted', 'interview'], true);
     }
 
     public static function withdraw(int $id, int $candidateId): bool

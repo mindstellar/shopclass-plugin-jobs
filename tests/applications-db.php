@@ -58,7 +58,7 @@ $owner = (int) $case['owner'];
 $other = (int) Db::scalar("SELECT pk_i_id FROM {$prefix}t_user WHERE pk_i_id NOT IN (?, ?) LIMIT 1", [$candidate, $owner]);
 jobs_check($other > 0, 'Three accounts are needed.');
 $pdf = "%PDF-1.7\n%\xD0\xD4\xC5\xD8\n\0'\n%%EOF";
-$submit = static fn () => Store::submit($item, $candidate, $owner, 'Operator', 'Company', 'Candidate', 'user@example.test', 'Cover note', 'test.pdf', $pdf);
+$submit = static fn () => Store::submit($item, $candidate, $owner, 'Operator', 'Company', 'Candidate', 'pipeline.case@example.test', 'Cover note', 'test.pdf', $pdf);
 $before = Store::counts($owner, [$item])[$item] ?? 0;
 
 jobs_check(Db::beginTransaction(), 'Could not start the transaction.');
@@ -88,10 +88,23 @@ try {
     jobs_check(!Store::review($id, $other, 'offer', ''), 'Another employer could review.');
     jobs_check(!Store::review($id, $owner, 'withdrawn', ''), 'Employer could withdraw.');
     jobs_check(!Store::withdraw($id, $owner), 'Employer could withdraw as candidate.');
+    $cards = Store::board($owner, $item, 'pipeline.case@');
+    $revision = $cards['applied'][0]['revision'];
+    jobs_check(!Store::board($other, $item, '') && !Store::move($id, $other, $revision, 'offer'), 'Another employer could use the board.');
+    jobs_check(Store::review($id, $owner, 'applied', 'New notes'), 'Could not save notes.');
+    jobs_check(Store::move($id, $owner, $revision, 'shortlisted'), 'Could not shortlist.');
+    jobs_check(Store::find($id, $owner, true)['s_private_notes'] === 'New notes', 'Move lost notes.');
+    jobs_check(!Store::move($id, $owner, $revision, 'offer'), 'Stale move accepted.');
+    jobs_check(Store::totals($owner, true, $item, 'pipeline.case@') === ['shortlisted' => 1], 'Incorrect stage totals.');
+    jobs_check(!Store::page($owner, true, $item, query: 'absent@example.test'), 'Search did not filter the list.');
+    $revision = Store::board($owner, $item, 'Candidate')['shortlisted'][0]['revision'];
+    jobs_check(Store::move($id, $owner, $revision, 'interview'), 'Could not open scheduler.');
+    jobs_check(Store::find($id, $owner, true)['s_stage'] === 'shortlisted', 'Stage changed before scheduling.');
     jobs_check(Store::review($id, $owner, 'interview', 'Confidential', '2030-01-02 16:30:00', 'Call'), 'Could not review.');
     jobs_check(!Store::moderate($id, ' ') && !Store::moderate($id, str_repeat('x', 301)), 'Invalid hold accepted.');
     jobs_check(Store::moderate($id, 'Contact support'), 'Could not hide application.');
     jobs_check(!Store::find($id, $owner, true) && !Store::file($id, $owner), 'Hidden submission visible.');
+    jobs_check(!Store::board($owner, $item, 'pipeline.case@'), 'Hidden submission visible on board.');
     jobs_check(!Store::review($id, $owner, 'offer', ''), 'Hidden submission could be edited.');
     jobs_check(Store::find($id, $candidate, false)['s_hold_reason'] === 'Contact support', 'Missing hold reason.');
     jobs_check(Store::file($id, $candidate)['b_pdf'] === $pdf, 'Candidate lost their hidden file.');
@@ -127,7 +140,7 @@ try {
     jobs_check(Store::file($id, $candidate)['b_pdf'] === $pdf, 'Candidate lost submission.');
     jobs_check((Store::counts($owner, [$item])[$item] ?? 0) === $before, 'Withdrawal still counted.');
     $history = json_decode(Store::find($id, $candidate, false)['s_history'], true, 512, JSON_THROW_ON_ERROR);
-    jobs_check(array_column($history, 0) === ['applied', 'interview', 'withdrawn'], 'Incorrect application history.');
+    jobs_check(array_column($history, 0) === ['applied', 'shortlisted', 'interview', 'withdrawn'], 'Incorrect application history.');
 } finally {
     jobs_check(Db::rollBack(), 'Rollback failed.');
 }
