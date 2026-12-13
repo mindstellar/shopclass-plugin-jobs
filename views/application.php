@@ -46,22 +46,23 @@ $owner = (int) $row['fk_i_employer_id'];
 <?php endif; ?>
 <div class="pair progression">
     <section>
+        <?php if ($row['s_stage'] === 'interview' && $row['s_hold_reason'] === null) {
+            require __DIR__ . '/interview.php';
+        } ?>
         <h2><?= osc_esc_html(__('Application history', 'jobs')) ?></h2>
-        <?php foreach ($history as $i => [$stage, $date]) : ?>
-            <div class="step">
-                <?= self::icon($i ? 'check-circle' : 'check-circle-fill', 20) ?>
-                <div>
-                    <b><?= osc_esc_html(self::label($stage)) ?></b>
-                    <p><?= self::date($date, 'M j, Y') ?></p>
-                    <?php if (!$i && $stage === 'interview') : ?>
-                        <?php if ($row['dt_interview']) : ?>
-                            <b><?= self::date($row['dt_interview'], 'l, F j, Y, g:i a T') ?></b>
-                        <?php endif; ?>
-                        <p><?= nl2br(osc_esc_html($row['s_interview_info'] ?? '')) ?></p>
-                    <?php endif; ?>
-                </div>
-            </div>
-        <?php endforeach; ?>
+        <ol class="jobs-history">
+            <?php foreach ($history as $i => [$stage, $date]) : ?>
+                <li class="step" <?= !$i ? 'aria-current="step"' : '' ?>>
+                    <?= self::icon($i ? 'check-circle' : 'check-circle-fill', 20) ?>
+                    <div>
+                        <b><?= osc_esc_html(self::label($stage)) ?></b>
+                        <time datetime="<?= osc_esc_html(str_replace(' ', 'T', $date) . 'Z') ?>">
+                            <?= self::date($date, 'M j, Y, g:i a T') ?>
+                        </time>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ol>
     </section>
     <section>
         <h2><?= osc_esc_html(__('Your submission', 'jobs')) ?></h2>

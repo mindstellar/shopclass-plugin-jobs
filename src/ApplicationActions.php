@@ -127,22 +127,50 @@ final class ApplicationActions
         if (mb_strlen($notes) > 5000 || mb_strlen($info) > 1000) {
             throw new DomainException(__('Shorten your notes or interview details and try again.', 'jobs'));
         }
-        $when = $stage === 'interview' ? self::interviewTime(Params::getParamString('interview')) : '';
-        if (!ApplicationStore::review($id, $user, $stage, $notes, $when, $info)) {
+        $zone = Params::getParamString('interview_zone') ?: date_default_timezone_get();
+        $when = $stage === 'interview' ? self::interviewTime(Params::getParamString('interview'), $zone) : '';
+        $minutes = Params::getParamInt('interview_minutes', 30);
+        $url = trim(Params::getParamString('meeting_url', false, false, false));
+        if ($stage === 'interview') {
+            if ($when === '') {
+                throw new DomainException(__('Choose an interview date and time.', 'jobs'));
+            }
+            if (!in_array($minutes, Interviews::DURATIONS, true)) {
+                throw new DomainException(__('Choose an interview duration.', 'jobs'));
+            }
+            if ($url !== '' && !Interviews::provider($url)) {
+                throw new DomainException(__('Use an HTTPS meeting link from Zoom, Google Meet or Microsoft Teams.', 'jobs'));
+            }
+        }
+        if (!ApplicationStore::review($id, $user, $stage, $notes, $when, $info, null, $zone, $minutes, $url)) {
             throw new DomainException(__('The review could not be saved. Check the application stage.', 'jobs'));
         }
     }
 
-    public static function interviewTime(string $value): string
+    public static function interviewTime(string $value, string $zone = ''): string
     {
         if ($value === '') {
             return '';
         }
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        $zone = $zone ?: date_default_timezone_get();
+        if ($zone !== date_default_timezone_get() && !in_array($zone, \DateTimeZone::listIdentifiers(), true)) {
+            throw new DomainException(__('Choose a valid time zone.', 'jobs'));
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new \DateTimeZone($zone));
         if (!$date || $date->format('Y-m-d\TH:i') !== $value || (int) $date->format('Y') < 1000) {
             throw new DomainException(__('Enter a valid interview date and time.', 'jobs'));
         }
 
-        return gmdate('Y-m-d H:i:s', $date->getTimestamp());
+        // A repeated local time would otherwise pick one of the two offsets silently.
+        $time = $date->getTimestamp();
+        $offsets = $date->getTimezone()->getTransitions($time - 86400, $time + 86400);
+        foreach ($offsets ?: [] as $transition) {
+            $other = $time + $date->getOffset() - $transition['offset'];
+            if ($other !== $time && $date->setTimestamp($other)->format('Y-m-d\TH:i') === $value) {
+                throw new DomainException(__('This time occurs twice. Choose another time or use UTC.', 'jobs'));
+            }
+        }
+
+        return gmdate('Y-m-d H:i:s', $time);
     }
 }

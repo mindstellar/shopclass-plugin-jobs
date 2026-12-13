@@ -91,7 +91,8 @@ final class ApplicationStore
         }
         return Db::selectOne(
             'SELECT ' . self::LIST_COLUMNS . ", s_history, s_email, s_note, s_hold_reason,
-             CASE WHEN dt_applied > ? THEN s_filename ELSE '' END AS s_filename, dt_interview, s_interview_info"
+             CASE WHEN dt_applied > ? THEN s_filename ELSE '' END AS s_filename, dt_interview, s_interview_info,
+             s_interview_zone, i_interview_minutes, s_meeting_url, i_interview_revision"
             . ($employer ? ', s_private_notes' : '') . ' FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
             . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?'),
             [Resume::cutoff(), $id, $userId]
@@ -112,7 +113,7 @@ final class ApplicationStore
     {
         return Db::selectOne(
             'SELECT pk_i_id, fk_i_employer_id, s_company, dt_interview FROM ' . self::TABLE
-            . " WHERE fk_i_candidate_id = ? AND s_stage = 'interview' AND dt_interview >= ? ORDER BY dt_interview LIMIT 1",
+            . " WHERE fk_i_candidate_id = ? AND s_stage = 'interview' AND s_hold_reason IS NULL AND dt_interview >= ? ORDER BY dt_interview LIMIT 1",
             [$candidateId, gmdate('Y-m-d H:i:s')]
         );
     }
@@ -216,13 +217,19 @@ final class ApplicationStore
         string $privateNotes,
         string $interviewUtc = '',
         string $interviewInfo = '',
-        ?int $timestamp = null
+        ?int $timestamp = null,
+        string $zone = '',
+        int $minutes = 30,
+        string $meetingUrl = ''
     ): bool {
         if (!in_array($stage, self::STAGES, true) || !Listings::isEmployer($employerId)) {
             return false;
         }
 
-        return self::change($id, $employerId, true, $stage, $privateNotes, $interviewUtc, $interviewInfo, $timestamp ?? time());
+        return self::change(
+            $id, $employerId, true, $stage, $privateNotes, $interviewUtc, $interviewInfo,
+            $timestamp ?? time(), $zone, $minutes, $meetingUrl
+        );
     }
 
     private static function change(
@@ -233,11 +240,16 @@ final class ApplicationStore
         string $notes,
         string $when,
         string $info,
-        int $time
+        int $time,
+        string $zone = '',
+        int $minutes = 30,
+        string $meetingUrl = ''
     ): bool {
-        return Db::transaction(static function () use ($id, $user, $employer, $stage, $notes, $when, $info, $time): bool {
+        return Db::transaction(static function () use (
+            $id, $user, $employer, $stage, $notes, $when, $info, $time, $zone, $minutes, $meetingUrl
+        ): bool {
             $row = Db::selectOne(
-                'SELECT s_stage, s_history FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
+                'SELECT s_stage, s_history, dt_interview, s_meeting_url, i_interview_minutes, s_interview_info FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
                 . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?') . ' FOR UPDATE',
                 [$id, $user]
             );
@@ -248,13 +260,26 @@ final class ApplicationStore
             if ($stage !== $row['s_stage']) {
                 $history[] = [$stage, gmdate('Y-m-d H:i:s', $time)];
             }
+            $scheduled = $stage === 'interview' && $when !== '';
+            $start = $scheduled ? $when : null;
+            $rescheduled = $start !== $row['dt_interview'];
+            if ($rescheduled && $start !== null && $start <= gmdate('Y-m-d H:i:s', $time)) {
+                throw new \DomainException(__('Choose a future interview time.', 'jobs'));
+            }
+            $changed = $rescheduled || ($scheduled && ($minutes !== (int) $row['i_interview_minutes']
+                || (string) $row['s_meeting_url'] !== $meetingUrl || (string) $row['s_interview_info'] !== $info));
             Db::execute(
-                'UPDATE ' . self::TABLE . ' SET s_stage = ?, s_hold_reason = NULL, s_history = ?, s_private_notes = ?, dt_interview = ?, s_interview_info = ? WHERE pk_i_id = ?',
-                [$stage, json_encode($history, JSON_THROW_ON_ERROR), $notes, $stage === 'interview' && $when !== '' ? $when : null,
-                    $stage === 'interview' ? $info : null, $id]
+                'UPDATE ' . self::TABLE . ' SET s_stage = ?, s_hold_reason = NULL, s_history = ?, s_private_notes = ?,
+                 dt_interview = ?, s_interview_info = ?, s_interview_zone = ?, i_interview_minutes = ?, s_meeting_url = ?,
+                 i_interview_revision = i_interview_revision + ?,
+                 dt_remind_at = CASE WHEN ? = 1 THEN DATE_SUB(CAST(? AS DATETIME), INTERVAL 1 DAY) ELSE dt_remind_at END WHERE pk_i_id = ?',
+                [$stage, json_encode($history, JSON_THROW_ON_ERROR), $notes, $start,
+                    $stage === 'interview' ? $info : null, $scheduled ? ($zone ?: date_default_timezone_get()) : null,
+                    $scheduled ? $minutes : 30, $scheduled && $meetingUrl !== '' ? $meetingUrl : null,
+                    (int) $changed, (int) $rescheduled, $start, $id]
             );
 
-            if ($employer && $stage !== $row['s_stage']) {
+            if ($employer && ($stage !== $row['s_stage'] || $changed)) {
                 Db::afterCommit(static fn () => StatusMail::send($id, $stage));
             }
 
@@ -272,7 +297,7 @@ final class ApplicationStore
             'why' => __('Your applications and uploaded resumes are removed when you delete your account.', 'jobs'),
             'rows' => Db::select(
                 'SELECT ' . self::LIST_COLUMNS . ", s_email, s_note, s_hold_reason, CASE WHEN dt_applied > ? THEN s_filename ELSE '' END AS s_filename,
-                 s_history, dt_interview, s_interview_info FROM "
+                 s_history, dt_interview, s_interview_info, s_interview_zone, i_interview_minutes FROM "
                 . self::TABLE . ' WHERE fk_i_candidate_id = ?', [Resume::cutoff(), (int) $userId]
             ),
         ];

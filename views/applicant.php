@@ -17,7 +17,12 @@ if (!isset($row)) {
     return;
 }
 $id = (int) $row['pk_i_id'];
-$interview = $row['dt_interview'] ? date('Y-m-d\TH:i', strtotime($row['dt_interview'] . ' UTC')) : '';
+$stageValue = \Params::getParamString('schedule') === '1' ? 'interview' : $row['s_stage'];
+$zone = $row['s_interview_zone'] ?: date_default_timezone_get();
+$zones = array_unique([$zone, ...\DateTimeZone::listIdentifiers()]);
+$interview = $row['dt_interview']
+    ? (new \DateTimeImmutable($row['dt_interview'] . ' UTC'))->setTimezone(new \DateTimeZone($zone))->format('Y-m-d\TH:i')
+    : '';
 ?>
 <a class="back" href="<?= osc_esc_html(Applications::url('applicants')) ?>">
     <?= self::icon('arrow-left', 16) ?> <?= osc_esc_html(__('Applicants', 'jobs')) ?>
@@ -41,6 +46,9 @@ $interview = $row['dt_interview'] ? date('Y-m-d\TH:i', strtotime($row['dt_interv
         <?php else : ?>
             <p class="hint"><?= osc_esc_html(__('The resume is no longer available.', 'jobs')) ?></p>
         <?php endif; ?>
+        <?php if ($interview) {
+            require __DIR__ . '/interview.php';
+        } ?>
     </section>
     <form class="editor review nocsrf" method="post" action="<?= osc_esc_html(Applications::url('submit')) ?>">
         <?= self::fields('review', $id) ?>
@@ -48,16 +56,42 @@ $interview = $row['dt_interview'] ? date('Y-m-d\TH:i', strtotime($row['dt_interv
             <?= osc_esc_html(__('Application stage', 'jobs')) ?>
             <select name="stage">
                 <?php foreach (ApplicationStore::STAGES as $stage) : ?>
-                    <option value="<?= osc_esc_html($stage) ?>" <?= $stage === $row['s_stage'] ? 'selected' : '' ?>><?= osc_esc_html(self::label($stage)) ?></option>
+                    <option value="<?= osc_esc_html($stage) ?>" <?= $stage === $stageValue ? 'selected' : '' ?>><?= osc_esc_html(self::label($stage)) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <details <?= $row['s_stage'] === 'interview' ? 'open' : '' ?>>
+        <details id="jobs-interview" <?= $stageValue === 'interview' ? 'open' : '' ?>>
             <summary><?= osc_esc_html(__('Schedule an interview', 'jobs')) ?></summary>
             <p class="hint"><?= osc_esc_html(__('Choose the Interview stage to share these details with the candidate.', 'jobs')) ?></p>
             <label class="field">
-                <?= osc_esc_html(sprintf(__('Date and time (%s)', 'jobs'), date_default_timezone_get())) ?>
+                <?= osc_esc_html(__('Date and time', 'jobs')) ?>
                 <input type="datetime-local" name="interview" value="<?= osc_esc_html($interview) ?>">
+            </label>
+            <label class="field">
+                <?= osc_esc_html(__('Time zone', 'jobs')) ?>
+                <select name="interview_zone">
+                    <?php foreach ($zones as $name) : ?>
+                        <option value="<?= osc_esc_html($name) ?>" <?= $zone === $name ? 'selected' : '' ?>>
+                            <?= osc_esc_html(str_replace('_', ' ', $name)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="field">
+                <?= osc_esc_html(__('Duration', 'jobs')) ?>
+                <select name="interview_minutes">
+                    <?php foreach (Interviews::DURATIONS as $minutes) : ?>
+                        <option value="<?= $minutes ?>" <?= (int) $row['i_interview_minutes'] === $minutes ? 'selected' : '' ?>>
+                            <?= osc_esc_html(sprintf(_n('%d minute', '%d minutes', $minutes, 'jobs'), $minutes)) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="field">
+                <?= osc_esc_html(__('Video meeting link (optional)', 'jobs')) ?>
+                <input type="url" name="meeting_url" value="<?= osc_esc_html($row['s_meeting_url'] ?? '') ?>" maxlength="2048"
+                       placeholder="https://" autocomplete="off" aria-describedby="meeting-hint">
+                <small id="meeting-hint"><?= osc_esc_html(__('Paste a Zoom, Google Meet or Microsoft Teams link.', 'jobs')) ?></small>
             </label>
             <label class="field">
                 <?= osc_esc_html(__('Interview details', 'jobs')) ?>
