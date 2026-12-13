@@ -40,7 +40,7 @@ final class ApplicationStore
         string $pdfBytes,
         ?int $timestamp = null
     ): int {
-        if ($candidateId <= 0 || $employerId <= 0 || $candidateId === $employerId) {
+        if ($candidateId <= 0 || $employerId <= 0 || $candidateId === $employerId || !Listings::isEmployer($employerId)) {
             throw new \DomainException(__('You cannot apply for this job.', 'jobs'));
         }
         $date = gmdate('Y-m-d H:i:s', $timestamp ?? time());
@@ -85,6 +85,9 @@ final class ApplicationStore
 
     public static function find(int $id, int $userId, bool $employer): ?array
     {
+        if ($employer && !Listings::isEmployer($userId)) {
+            return null;
+        }
         return Db::selectOne(
             'SELECT ' . self::LIST_COLUMNS . ', s_history, s_email, s_note, s_filename, dt_interview, s_interview_info'
             . ($employer ? ', s_private_notes' : '') . ' FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND '
@@ -98,7 +101,7 @@ final class ApplicationStore
         return Db::selectOne(
             'SELECT s_filename, b_pdf FROM ' . self::TABLE . ' WHERE pk_i_id = ? AND (fk_i_candidate_id = ? OR ('
             . self::EMPLOYER . '))',
-            [$id, $userId, $userId]
+            [$id, $userId, Listings::isEmployer($userId) ? $userId : 0]
         );
     }
 
@@ -113,6 +116,9 @@ final class ApplicationStore
 
     public static function roles(int $employerId): array
     {
+        if (!Listings::isEmployer($employerId)) {
+            return [];
+        }
         $rows = Db::select(
             'SELECT i.pk_i_id FROM ' . DB_TABLE_PREFIX . 't_item i JOIN ' . DB_TABLE_PREFIX
             . 't_jobs_listing j ON j.fk_i_item_id = i.pk_i_id WHERE i.fk_i_user_id = ? ORDER BY i.pk_i_id DESC',
@@ -126,7 +132,7 @@ final class ApplicationStore
 
     public static function counts(int $employerId, array $ids): array
     {
-        if (!$ids || $employerId < 1) {
+        if (!$ids || !Listings::isEmployer($employerId)) {
             return [];
         }
         $rows = Db::select(
@@ -140,6 +146,9 @@ final class ApplicationStore
 
     public static function totals(int $user, bool $employer, int $job = 0): array
     {
+        if ($employer && !Listings::isEmployer($user)) {
+            return [];
+        }
         $rows = Db::select(
             'SELECT s_stage, COUNT(*) AS total FROM ' . self::TABLE . ' WHERE '
             . ($employer ? self::EMPLOYER : 'fk_i_candidate_id = ?')
@@ -152,6 +161,9 @@ final class ApplicationStore
 
     public static function page(int $user, bool $employer, int $job = 0, string $stage = '', int $page = 1, int $limit = self::PER_PAGE): array
     {
+        if ($employer && !Listings::isEmployer($user)) {
+            return [];
+        }
         $where = $employer ? self::EMPLOYER : 'fk_i_candidate_id = ?';
         $args = [$user];
         if ($job > 0) {
@@ -189,7 +201,7 @@ final class ApplicationStore
         string $interviewInfo = '',
         ?int $timestamp = null
     ): bool {
-        if (!in_array($stage, self::STAGES, true)) {
+        if (!in_array($stage, self::STAGES, true) || !Listings::isEmployer($employerId)) {
             return false;
         }
 

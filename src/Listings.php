@@ -23,6 +23,7 @@ use Session;
 
 final class Listings
 {
+    public const EMPLOYER = 'jobs_employer';
     public const TABLE = 't_jobs_listing';
 
     /** @var array<int,array> Includes misses to keep a page of older listings to one query. */
@@ -81,12 +82,13 @@ final class Listings
         }
         $marks = implode(',', array_fill(0, count($missing), '?'));
         $rows = Db::select(
-            'SELECT * FROM ' . DB_TABLE_PREFIX . self::TABLE . ' WHERE fk_i_item_id IN (' . $marks . ')',
-            array_values($missing)
+            'SELECT j.*, ' . self::employerCondition('i.fk_i_user_id') . ' AS can_hire FROM ' . DB_TABLE_PREFIX . self::TABLE .
+            ' j JOIN ' . DB_TABLE_PREFIX . 't_item i ON i.pk_i_id = j.fk_i_item_id WHERE j.fk_i_item_id IN (' . $marks . ')',
+            [self::EMPLOYER, 'held', ...array_values($missing)]
         );
         self::$cache += array_fill_keys($missing, []);
         foreach ($rows as $row) {
-            self::$cache[(int) $row['fk_i_item_id']] = JobDetails::read($row);
+            self::$cache[(int) $row['fk_i_item_id']] = JobDetails::read($row) + ['can_hire' => (bool) $row['can_hire']];
         }
     }
 
@@ -102,14 +104,25 @@ final class Listings
     {
         $job = self::get($itemId);
 
-        return !$job || (!$job['closed'] && $job['deadline'] >= date('Y-m-d'));
+        return !$job || ($job['can_hire'] && !$job['closed'] && $job['deadline'] >= date('Y-m-d'));
+    }
+
+    public static function refreshVisibility(): void
+    {
+        self::$cache = [];
+        osc_invalidate_search_cache();
+    }
+
+    public static function isEmployer(?int $userId = null): bool
+    {
+        return osc_user_has_role(self::EMPLOYER, $userId);
     }
 
     public static function actions(array $actions, array $item): array
     {
         $id = (int) ($item['pk_i_id'] ?? 0);
         $owner = (int) ($item['fk_i_user_id'] ?? 0);
-        if (!$owner || $owner !== Applications::userId()) {
+        if (!$owner || $owner !== Applications::userId() || !self::isEmployer($owner)) {
             return $actions;
         }
         $job = self::get($id);
@@ -128,6 +141,9 @@ final class Listings
 
     public static function setClosed(int $id, int $owner, bool $closed): bool
     {
+        if (!self::isEmployer($owner)) {
+            return false;
+        }
         $updated = Db::execute(
             'UPDATE ' . DB_TABLE_PREFIX . self::TABLE . ' j JOIN ' . DB_TABLE_PREFIX . 't_item i ON i.pk_i_id = j.fk_i_item_id
              SET j.b_closed = ? WHERE i.pk_i_id = ? AND i.fk_i_user_id = ? AND j.d_deadline >= ?',
@@ -142,12 +158,18 @@ final class Listings
         return true;
     }
 
+    private static function board(): bool
+    {
+        // API writes can run before the theme declares its features.
+        return osc_theme() === 'careers' || !empty(osc_theme_supports('jobs')['board']);
+    }
+
     private static function dedicated(): bool
     {
         return match (osc_settings_value('jobs', 'posting')) {
             'required' => true,
             'optional' => false,
-            default => !empty(osc_theme_supports('jobs')['board']),
+            default => self::board(),
         };
     }
 
@@ -167,12 +189,20 @@ final class Listings
     public static function validate(string $errors, array $item): string
     {
         self::$pending = null;
-        if (!isset($item['job'])) {
+        $id = (int) ($item['idItem'] ?? 0);
+        $stored = $id > 0 ? self::get($id) : [];
+        $required = self::dedicated();
+        if (!$stored && !$required && !self::board() && !isset($item['job'])) {
             return $errors;
         }
+        // ListingInput resolves the owner from the authenticated actor on both web and API saves.
+        if (!self::isEmployer((int) ($item['userId'] ?? 0))) {
+            return $errors . __('Only employers can publish or edit jobs.', 'jobs') . PHP_EOL;
+        }
+        if (!isset($item['job'])) {
+            return $required && !$stored ? $errors . __('Complete the job details before posting.', 'jobs') . PHP_EOL : $errors;
+        }
 
-        $id = (int) ($item['idItem'] ?? 0);
-        $stored = self::get($id);
         $currency = $stored['currency'] ?? JobDetails::currency();
         $job = $item['job'];
         try {
@@ -254,6 +284,9 @@ final class Listings
     {
         $job = self::get((int) $itemId);
         $optional = !self::dedicated() && !$job;
+        if ($optional && !self::isEmployer() && !osc_is_admin_user_logged_in()) {
+            return;
+        }
         $currency = $job['currency'] ?? JobDetails::currency();
         $symbol = CurrencyService::make()->symbol($currency);
         $minDate = min($job['deadline'] ?? date('Y-m-d'), date('Y-m-d'));
@@ -353,17 +386,27 @@ final class Listings
         return $params;
     }
 
-    /** Use a qualified id column from the calling query, such as i.pk_i_id. */
+    /** Read role membership in bulk for previews and searches. Actions use osc_user_has_role(). */
+    private static function employerCondition(string $owner): string
+    {
+        return 'EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . 't_user_role r JOIN ' . DB_TABLE_PREFIX .
+            't_user u ON u.pk_i_id = r.fk_i_user_id WHERE r.fk_i_user_id = ' . $owner .
+            ' AND r.s_role = ? AND r.s_state = ? AND u.b_active = 1 AND u.b_enabled = 1)';
+    }
+
+    /** Filter before pagination. Ordinary classifieds have no Jobs row. */
     public static function openCondition(string $itemIdColumn): array
     {
-        if (!preg_match('/^[a-zA-Z0-9_]+\.[a-zA-Z0-9_]+$/D', $itemIdColumn)) {
+        if (!preg_match('/^([a-zA-Z0-9_]+)\.pk_i_id$/D', $itemIdColumn, $matches)) {
             throw new InvalidArgumentException('Expected a qualified item id column.');
         }
+        $owner = $matches[1] . '.fk_i_user_id';
 
         return [
             'NOT EXISTS (SELECT 1 FROM ' . DB_TABLE_PREFIX . self::TABLE .
-            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn . ' AND (closed.b_closed = 1 OR closed.d_deadline < ?))',
-            [date('Y-m-d')],
+            ' closed WHERE closed.fk_i_item_id = ' . $itemIdColumn .
+            ' AND (closed.b_closed = 1 OR closed.d_deadline < ? OR NOT ' . self::employerCondition($owner) . '))',
+            [date('Y-m-d'), self::EMPLOYER, 'held'],
         ];
     }
 
@@ -378,7 +421,10 @@ final class Listings
         $item = DB_TABLE_PREFIX . 't_item';
         if (isset($values['jobMode']) || isset($values['jobType']) || isset($values['jobPay'])) {
             $search->addJoinTable('jobs', DB_TABLE_PREFIX . self::TABLE . ' jobs', 'jobs.fk_i_item_id = ' . $item . '.pk_i_id', 'INNER');
-            $search->addCondition('jobs.b_closed = 0 AND jobs.d_deadline >= ?', [date('Y-m-d')]);
+            $search->addCondition(
+                'jobs.b_closed = 0 AND jobs.d_deadline >= ? AND ' . self::employerCondition($item . '.fk_i_user_id'),
+                [date('Y-m-d'), self::EMPLOYER, 'held']
+            );
         } else {
             self::onlyOpen($search);
         }

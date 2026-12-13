@@ -11,7 +11,10 @@
 
 declare(strict_types=1);
 
+use mindstellar\auth\Actor;
+use mindstellar\container\Container;
 use mindstellar\database\Db;
+use mindstellar\user\role\RoleService;
 use mindstellar\jobs\ApplicationStore as Store;
 use mindstellar\jobs\Listings;
 use mindstellar\jobs\Resume;
@@ -22,6 +25,7 @@ if (PHP_SAPI !== 'cli') {
 
 define('CLI', true);
 require getcwd() . '/oc-load.php';
+set_exception_handler(null);
 
 function jobs_check(bool $pass, string $label): void
 {
@@ -30,14 +34,19 @@ function jobs_check(bool $pass, string $label): void
     }
 }
 
+osc_add_hook('register_user_roles', static function (): void {
+    osc_register_user_role('jobs_test_other', ['label' => 'Other role']);
+});
+
 $prefix = DB_TABLE_PREFIX;
 $case = Db::selectOne(
     "SELECT i.pk_i_id AS item, i.fk_i_user_id AS owner, u.pk_i_id AS candidate
      FROM {$prefix}t_item i JOIN {$prefix}t_user u ON u.pk_i_id <> i.fk_i_user_id
      JOIN {$prefix}t_jobs_listing j ON j.fk_i_item_id = i.pk_i_id
+     JOIN {$prefix}t_user_role r ON r.fk_i_user_id = i.fk_i_user_id AND r.s_role = ? AND r.s_state = 'held'
      WHERE j.b_closed = 0 AND j.d_deadline >= CURRENT_DATE AND NOT EXISTS (SELECT 1 FROM {$prefix}t_jobs_application a
                        WHERE a.fk_i_candidate_id = u.pk_i_id AND a.fk_i_item_id = i.pk_i_id)
-     LIMIT 1"
+     LIMIT 1", [Listings::EMPLOYER]
 );
 jobs_check((bool) $case, 'Install Jobs and seed users and jobs first.');
 $item = (int) $case['item'];
@@ -77,6 +86,25 @@ try {
     jobs_check(!array_key_exists('s_private_notes', $sent) && $sent['s_interview_info'] === 'Call', 'Candidate data boundary.');
     jobs_check(Store::find($id, $owner, true)['s_private_notes'] === 'Confidential', 'Employer notes missing.');
     jobs_check(!str_contains(json_encode(Store::export([], $candidate), JSON_THROW_ON_ERROR), 'Confidential'), 'Private note in data export.');
+    $admin = Actor::admin((int) Db::scalar("SELECT pk_i_id FROM {$prefix}t_admin WHERE b_moderator = 0 LIMIT 1"));
+    $roles = Container::root()->get(RoleService::class);
+    $roles->give($owner, 'jobs_test_other', $admin);
+    jobs_check(Listings::isEmployer($owner) && osc_user_has_role('jobs_test_other', $owner), 'Second role replaced the first.');
+    $roles->take($owner, Listings::EMPLOYER, $admin);
+    jobs_check(!Listings::isEmployer($owner) && osc_user_has_role('jobs_test_other', $owner), 'Wrong role removed.');
+    // The visibility cache is cleared after commit. Check the search query inside the rollback.
+    [$open, $params] = Listings::openCondition('i.pk_i_id');
+    $visible = static fn () => Db::scalar("SELECT 1 FROM {$prefix}t_item i WHERE i.pk_i_id = ? AND $open", [$item, ...$params]);
+    jobs_check(!$visible(), 'Job stayed visible after revocation.');
+    jobs_check(!Store::file($id, $owner) && !Store::find($id, $owner, true), 'Revoked employer retained applicant data.');
+    jobs_check(!Store::page($owner, true) && !Store::totals($owner, true) && !Store::counts($owner, [$item]), 'Revoked employer retained results.');
+    jobs_check(!Store::review($id, $owner, 'offer', '') && !Listings::setClosed($item, $owner, true), 'Revoked employer could manage a job.');
+    jobs_check(Listings::validate('', ['idItem' => $item, 'userId' => $owner]) !== '', 'Revoked employer could edit a job.');
+    jobs_check(Store::file($id, $candidate)['b_pdf'] === $pdf, 'Revocation removed candidate access.');
+    $roles->give($owner, Listings::EMPLOYER, $admin);
+    jobs_check((bool) $visible(), 'Grant did not restore the job.');
+    jobs_check(Store::file($id, $owner)['b_pdf'] === $pdf, 'Grant did not restore employer access.');
+
     jobs_check(Store::withdraw($id, $candidate), 'Withdrawal failed.');
     jobs_check(!Store::review($id, $owner, 'offer', ''), 'Withdrawal reversed by employer.');
     jobs_check(!Store::find($id, $owner, true) && !Store::file($id, $owner), 'Employer retained access.');

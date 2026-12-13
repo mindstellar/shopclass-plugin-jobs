@@ -13,7 +13,16 @@ Jobs adds structured job listings and private applications to Shopclass classifi
 1. Put this folder in `oc-content/plugins/jobs`.
 2. Open **Plugins → Manage plugins** and install Jobs.
 3. In **Plugins → Jobs**, choose when to require job details. The default requires them on a job board theme and makes them optional on other themes.
-4. Set the site currency and require registered users to post. Only a listing with an owner can receive applications.
+4. Set the site currency and enable user accounts.
+5. Give existing hiring accounts the **Employer** role under **Users**. Check each owner before enabling a board with existing listings.
+
+## Employer access
+
+Jobs registers `jobs_employer`. By default, only admins can grant it. Under **Users → Settings → Roles**, choose whether members can request approval or start immediately. Requests appear under **Users → Requests**. Company profile visibility is independent of this permission.
+
+Employers can still apply to other employers’ jobs. Only employers can post or edit jobs. On Careers this applies to every listing, even when job fields are optional. Other themes can keep ordinary listings open to everyone when job details are optional.
+
+Removing the role hides the employer’s structured jobs from search and blocks new applications, applicant reviews and employer access to submitted PDFs. Reinstating the role restores access to eligible jobs and applications. Candidates keep their own records.
 
 ## Hiring
 
@@ -39,4 +48,4 @@ php tests/applications.php
 php tools/make-pot.php
 ```
 
-On a test installation with Jobs enabled, at least three accounts and a job, run `php oc-content/plugins/jobs/tests/applications-db.php` from the site root. The test rolls back its changes.
+On a test installation with Jobs enabled, at least three accounts and an open job owned by an employer, run `php oc-content/plugins/jobs/tests/applications-db.php` from the site root. The test rolls back its changes.

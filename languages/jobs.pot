@@ -8,7 +8,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Language: \n"
 
-#: src/Listings.php:311
+#: src/Listings.php:344
 msgid "%1$s+ / %2$s"
 msgstr ""
 
@@ -32,18 +32,18 @@ msgstr ""
 msgid "All jobs"
 msgstr ""
 
-#: src/Applications.php:197
+#: src/Applications.php:202
 msgid "Applicant details"
 msgstr ""
 
-#: src/Applications.php:62
-#: src/Applications.php:196
+#: src/Applications.php:63
+#: src/Applications.php:201
 #: views/applicant.php:23
 #: views/list.php:21
 msgid "Applicants"
 msgstr ""
 
-#: src/Applications.php:195
+#: src/Applications.php:200
 msgid "Application details"
 msgstr ""
 
@@ -64,14 +64,14 @@ msgid "Application withdrawn."
 msgstr ""
 
 #: src/Applications.php:61
-#: src/Applications.php:194
+#: src/Applications.php:199
 #: views/application.php:24
 #: views/list.php:21
 #: views/list.php:72
 msgid "Applications"
 msgstr ""
 
-#: src/Applications.php:128
+#: src/Applications.php:130
 msgid "Applications closed"
 msgstr ""
 
@@ -99,11 +99,11 @@ msgstr ""
 msgid "Apply for %s"
 msgstr ""
 
-#: src/Applications.php:193
+#: src/Applications.php:198
 msgid "Apply for a job"
 msgstr ""
 
-#: src/Applications.php:131
+#: src/Applications.php:133
 msgid "Apply now"
 msgstr ""
 
@@ -134,7 +134,7 @@ msgstr ""
 msgid "Choose the Interview stage to share these details with the candidate."
 msgstr ""
 
-#: src/Listings.php:184
+#: src/Listings.php:214
 msgid "Choose today or a later application deadline."
 msgstr ""
 
@@ -142,8 +142,12 @@ msgstr ""
 msgid "Clear filters"
 msgstr ""
 
-#: src/Listings.php:120
+#: src/Listings.php:133
 msgid "Close applications"
+msgstr ""
+
+#: src/Listings.php:203
+msgid "Complete the job details before posting."
 msgstr ""
 
 #: views/application.php:65
@@ -158,7 +162,7 @@ msgstr ""
 msgid "Contract"
 msgstr ""
 
-#: index.php:41
+#: index.php:44
 msgid "Could not create the Jobs tables. Check the database log."
 msgstr ""
 
@@ -170,7 +174,7 @@ msgstr ""
 msgid "Date and time (%s)"
 msgstr ""
 
-#: src/Listings.php:294
+#: src/Listings.php:327
 msgid "Date posted"
 msgstr ""
 
@@ -182,12 +186,16 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: src/ApplicationStore.php:248
+#: src/ApplicationStore.php:260
 msgid "Download your saved PDF from your profile."
 msgstr ""
 
 #: views/apply.php:35
 msgid "Email"
+msgstr ""
+
+#: index.php:81
+msgid "Employer"
 msgstr ""
 
 #: src/ApplicationActions.php:100
@@ -234,6 +242,10 @@ msgstr ""
 msgid "In review"
 msgstr ""
 
+#: index.php:84
+msgid "Include your organisation and the roles you plan to fill."
+msgstr ""
+
 #: src/ApplicationView.php:96
 msgid "Interview"
 msgstr ""
@@ -250,7 +262,7 @@ msgstr ""
 msgid "Job details"
 msgstr ""
 
-#: index.php:62
+#: index.php:65
 msgid "Job details on the post form"
 msgstr ""
 
@@ -258,12 +270,12 @@ msgstr ""
 msgid "Job reopened."
 msgstr ""
 
-#: src/Listings.php:292
+#: src/Listings.php:325
 #: views/listing-form.php:44
 msgid "Job type"
 msgstr ""
 
-#: index.php:58
+#: index.php:61
 msgid "Jobs"
 msgstr ""
 
@@ -271,20 +283,24 @@ msgstr ""
 msgid "Keep your cover note under 5,000 characters."
 msgstr ""
 
-#: src/Listings.php:295
+#: src/Listings.php:328
 msgid "Last 24 hours"
 msgstr ""
 
-#: src/Listings.php:297
+#: src/Listings.php:330
 msgid "Last 30 days"
 msgstr ""
 
-#: src/Listings.php:296
+#: src/Listings.php:329
 msgid "Last 7 days"
 msgstr ""
 
-#: src/Applications.php:95
+#: src/Applications.php:97
 msgid "Latest applicants"
+msgstr ""
+
+#: index.php:86
+msgid "Manage jobs"
 msgstr ""
 
 #: views/listing-form.php:55
@@ -331,11 +347,15 @@ msgstr ""
 msgid "On-site"
 msgstr ""
 
+#: src/Listings.php:200
+msgid "Only employers can publish or edit jobs."
+msgstr ""
+
 #: views/resume.php:35
 msgid "Only you can see this file until you apply. Changes do not affect applications already sent."
 msgstr ""
 
-#: index.php:68
+#: index.php:71
 msgid "Optional on new listings"
 msgstr ""
 
@@ -347,12 +367,16 @@ msgstr ""
 msgid "Part-time"
 msgstr ""
 
-#: src/Listings.php:293
+#: src/Listings.php:326
 msgid "Pay"
 msgstr ""
 
 #: views/listing-form.php:63
 msgid "Pay period"
+msgstr ""
+
+#: index.php:82
+msgid "Post jobs, review applicants and schedule interviews."
 msgstr ""
 
 #: views/list.php:74
@@ -371,15 +395,15 @@ msgstr ""
 msgid "Remove saved resume"
 msgstr ""
 
-#: src/Listings.php:120
+#: src/Listings.php:133
 msgid "Reopen job"
 msgstr ""
 
-#: index.php:67
+#: index.php:70
 msgid "Required on every listing"
 msgstr ""
 
-#: index.php:66
+#: index.php:69
 msgid "Required on job board themes"
 msgstr ""
 
@@ -440,7 +464,7 @@ msgstr ""
 msgid "Shorten your notes or interview details and try again."
 msgstr ""
 
-#: src/Applications.php:131
+#: src/Applications.php:133
 msgid "Sign in to apply"
 msgstr ""
 
@@ -472,15 +496,15 @@ msgstr ""
 msgid "Use a different PDF for this application (up to 2 MB)"
 msgstr ""
 
-#: src/Applications.php:96
+#: src/Applications.php:98
 msgid "View all"
 msgstr ""
 
-#: src/Applications.php:123
+#: src/Applications.php:125
 msgid "View applicants"
 msgstr ""
 
-#: src/Applications.php:126
+#: src/Applications.php:128
 msgid "View application"
 msgstr ""
 
@@ -500,7 +524,7 @@ msgstr ""
 msgid "Withdrawn"
 msgstr ""
 
-#: src/Listings.php:291
+#: src/Listings.php:324
 #: views/listing-form.php:38
 msgid "Workplace"
 msgstr ""
@@ -513,7 +537,7 @@ msgstr ""
 msgid "You have already applied for this job."
 msgstr ""
 
-#: src/ApplicationStore.php:239
+#: src/ApplicationStore.php:251
 msgid "Your applications and uploaded resumes are removed when you delete your account."
 msgstr ""
 

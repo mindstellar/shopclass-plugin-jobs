@@ -12,9 +12,12 @@ Modes: classifieds
 */
 declare(strict_types=1);
 
+use mindstellar\container\Container;
+use mindstellar\event\Dispatcher;
 use mindstellar\jobs\Applications;
 use mindstellar\jobs\Listings;
 use mindstellar\migration\MigrationRunner;
+use mindstellar\user\role\event\UserRoleChanged;
 
 if (!defined('ABS_PATH')) {
     exit;
@@ -71,6 +74,23 @@ osc_register_settings_page('jobs', [
 ]);
 osc_add_hook(osc_plugin_path(__FILE__) . '_configure', static function (): void {
     osc_redirect_to(osc_settings_page_url('jobs'));
+});
+
+osc_add_hook('register_user_roles', static function (): void {
+    osc_register_user_role(Listings::EMPLOYER, [
+        'label' => __('Employer', 'jobs'),
+        'about' => __('Post jobs, review applicants and schedule interviews.', 'jobs'),
+        'plugin' => 'Jobs',
+        'note_hint' => __('Include your organisation and the roles you plan to fill.', 'jobs'),
+        'link' => static fn (): string => osc_user_dashboard_url(),
+        'link_label' => __('Manage jobs', 'jobs'),
+    ]);
+});
+
+Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static function (UserRoleChanged $event): void {
+    if ($event->roleId() === Listings::EMPLOYER) {
+        Listings::refreshVisibility();
+    }
 });
 
 Listings::register();

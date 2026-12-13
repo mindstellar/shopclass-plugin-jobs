@@ -30,6 +30,16 @@ function osc_settings_value(string $page, string $name): string
     return $GLOBALS['posting'] ?? 'auto';
 }
 
+function osc_user_has_role(string $role, ?int $userId = null): bool
+{
+    return $role === 'jobs_employer' && $userId === 7;
+}
+
+function osc_theme(): string
+{
+    return $GLOBALS['activeTheme'] ?? 'storefront';
+}
+
 function osc_theme_supports(string $feature): array
 {
     return ['board' => defined('CAREERS_THEME')];
@@ -97,6 +107,9 @@ $_POST['jobs_enabled'] = '1';
 Params::init();
 $prepared = osc_apply_filter('item_prepare_data', []);
 check($prepared === ['job' => JobDetails::fields($job)], 'Only known fields should be accepted');
+check(Listings::validate('', $prepared) !== '', 'A guest could post a job');
+check(Listings::validate('', ['userId' => 8, 'b_company' => 1] + $prepared) !== '', 'Company status gave posting rights');
+$prepared['userId'] = 7;
 $invalid = $prepared;
 $invalid['job']['high'] = '9.50';
 foreach (['pre_item_add_error', 'pre_item_edit_error'] as $hook) {
@@ -121,7 +134,7 @@ foreach ([
     ['skills' => ' '],
 ] as $change) {
     $fields = JobDetails::fields($change + $job);
-    check(osc_apply_filter('pre_item_edit_error', '', ['job' => $fields]) !== '', 'Accepted invalid ' . key($change));
+    check(osc_apply_filter('pre_item_edit_error', '', ['userId' => 7, 'job' => $fields]) !== '', 'Accepted invalid ' . key($change));
 }
 
 $filters = ['jobMode' => 'Hybrid', 'jobType' => 'Contract', 'jobPay' => 'hour-30', 'jobAge' => '7'];
@@ -147,11 +160,16 @@ check(substr_count($html, '</textarea>') === 2, 'Tasks escaped their input');
 check(str_contains($html, 'value="Hybrid" selected'), 'Missing workplace on edit');
 check(str_contains($html, 'value="24.75"'), 'Cents lost on edit');
 
+$activeTheme = 'careers';
+check(Listings::validate('', ['userId' => 8]) !== '', 'Missing job fields bypassed employer checks');
+check(Listings::validate('', ['userId' => 7]) !== '', 'Board accepted a listing with no job details');
 define('CAREERS_THEME', true);
 $_POST = ['action' => 'item_add_post'];
 Params::init();
-check(Listings::validate('', Listings::prepare([])) !== '', 'Missing job fields should fail validation');
+check(Listings::validate('', Listings::prepare(['userId' => 7])) !== '', 'Missing job fields should fail validation');
 
 $posting = 'optional';
+check(Listings::validate('', ['userId' => 8]) !== '', 'Optional job fields bypassed the board role');
+check(Listings::validate('', ['userId' => 7]) === '', 'An employer cannot post when details are optional');
 check(Listings::prepare([]) === [], 'Optional job fields must allow ordinary listings');
 echo "Job fields, application deadlines and alert filters passed.\n";

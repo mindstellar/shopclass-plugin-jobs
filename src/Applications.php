@@ -59,7 +59,9 @@ final class Applications
     public static function menu(array $items): array
     {
         $items[] = ['name' => __('Applications', 'jobs'), 'url' => self::url('applications'), 'class' => 'opt_jobs_applications'];
-        $items[] = ['name' => __('Applicants', 'jobs'), 'url' => self::url('applicants'), 'class' => 'opt_jobs_applicants'];
+        if (Listings::isEmployer()) {
+            $items[] = ['name' => __('Applicants', 'jobs'), 'url' => self::url('applicants'), 'class' => 'opt_jobs_applicants'];
+        }
 
         return $items;
     }
@@ -118,7 +120,7 @@ final class Applications
         if (!$id || !$owner || !Listings::get($id)) {
             return '';
         }
-        if ($owner === $user) {
+        if ($owner === $user && Listings::isEmployer($owner)) {
             $url = self::url('applicants', $id);
             $label = __('View applicants', 'jobs');
         } elseif ($user && ($sent = $sentIds === null ? ApplicationStore::sent($user, $id) : (int) ($sentIds[$id] ?? 0))) {
@@ -141,7 +143,7 @@ final class Applications
     {
         $item = $id > 0 ? \Item::getInstance()->findByPrimaryKey($id) : null;
         $owner = (int) ($item['fk_i_user_id'] ?? 0);
-        if (!$owner || $owner === $user || !ListingStatus::isLive($item) || !Listings::get($id) || !Listings::isOpen($id)) {
+        if (!$owner || $owner === $user || !Listings::isEmployer($owner) || !ListingStatus::isLive($item) || !Listings::get($id) || !Listings::isOpen($id)) {
             return null;
         }
         $employer = \User::getInstance()->findByPrimaryKey($owner);
@@ -185,6 +187,9 @@ final class Applications
         $id = Params::getParamInt('id');
         if (!$user) {
             osc_redirect_to(osc_user_login_url(self::url($page, $id)));
+        }
+        if (in_array($page, ['applicants', 'applicant'], true) && !Listings::isEmployer($user)) {
+            osc_redirect_to(osc_user_profile_url() . '#roles');
         }
         if ($page === 'apply' && ($sent = ApplicationStore::sent($user, $id))) {
             osc_redirect_to(self::url('application', $sent));
