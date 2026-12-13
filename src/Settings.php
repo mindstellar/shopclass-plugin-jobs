@@ -51,6 +51,13 @@ final class Settings
                             'help' => __('Turning this off blocks new applications from employer accounts. Previous applications remain available. External sites set their own rules.', 'jobs'),
                         ],
                         [
+                            'name' => 'interview_reminders',
+                            'type' => 'checkbox',
+                            'label' => __('Email candidates before a scheduled interview', 'jobs'),
+                            'help' => __('Send one reminder in the 24 hours before the interview.', 'jobs'),
+                            'default' => true,
+                        ],
+                        [
                             'name' => 'notify_status',
                             'type' => 'checkbox',
                             'label' => __('Email candidates when their application stage changes', 'jobs'),

@@ -19,6 +19,7 @@ use mindstellar\jobs\Admin;
 use mindstellar\jobs\Applications;
 use mindstellar\jobs\Employers;
 use mindstellar\jobs\Resume;
+use mindstellar\jobs\SavedSearches;
 use mindstellar\jobs\Settings;
 use mindstellar\jobs\Listings;
 use mindstellar\migration\MigrationRunner;
@@ -60,6 +61,7 @@ osc_add_hook(osc_plugin_path(__FILE__) . '_uninstall', static function (): void 
     Db::execute('DELETE FROM ' . DB_TABLE_PREFIX . 't_preference WHERE s_section = ?', ['jobs']);
     osc_kv_delete_group('jobs');
     osc_kv_delete_group(Employers::GROUP);
+    osc_kv_delete_group(SavedSearches::GROUP);
     osc_reset_preferences();
 });
 
@@ -107,3 +109,4 @@ Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static
 
 Listings::register();
 Applications::register();
+SavedSearches::register();
