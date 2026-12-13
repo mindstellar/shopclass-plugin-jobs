@@ -55,14 +55,18 @@ jobs_check((bool) $case, 'Install Jobs and seed users and jobs first.');
 $item = (int) $case['item'];
 $candidate = (int) $case['candidate'];
 $owner = (int) $case['owner'];
-$other = (int) Db::scalar("SELECT pk_i_id FROM {$prefix}t_user WHERE pk_i_id NOT IN (?, ?) LIMIT 1", [$candidate, $owner]);
-jobs_check($other > 0, 'Three accounts are needed.');
+$other = (int) Db::scalar(
+    "SELECT fk_i_user_id FROM {$prefix}t_user_role WHERE fk_i_user_id <> ? AND s_role = ? AND s_state = 'held' LIMIT 1",
+    [$owner, Listings::EMPLOYER]
+);
+jobs_check($other > 0, 'Two employers and a candidate are needed.');
 $pdf = "%PDF-1.7\n%\xD0\xD4\xC5\xD8\n\0'\n%%EOF";
 $submit = static fn () => Store::submit($item, $candidate, $owner, 'Operator', 'Company', 'Candidate', 'pipeline.case@example.test', 'Cover note', 'test.pdf', $pdf);
 $before = Store::counts($owner, [$item])[$item] ?? 0;
 
 jobs_check(Db::beginTransaction(), 'Could not start the transaction.');
 try {
+    Db::execute("DELETE FROM {$prefix}t_jobs_resume WHERE fk_i_user_id = ?", [$candidate]);
     Resume::save($candidate, 'test.pdf', $pdf);
     jobs_check(Resume::saved($candidate)['digest'] === hash('sha256', $pdf), 'Profile PDF bytes changed.');
     jobs_check(!Listings::setClosed($item, $other, true), 'Another employer could close a job.');

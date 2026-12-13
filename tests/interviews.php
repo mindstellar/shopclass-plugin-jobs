@@ -81,5 +81,6 @@ expect(str_contains($event, 'DTSTART:20300110T040000Z') && str_contains($event, 
 expect(str_contains($event, 'SEQUENCE:2') && str_contains($event, 'CLASS:PRIVATE'), 'Missing event metadata.');
 expect(str_contains($unfolded, 'URL:' . $link) && str_contains($unfolded, 'Books & More'), 'Missing event details.');
 expect(str_contains($unfolded, 'Éditrice\, 研究者\;'), 'Missing calendar text escaping.');
+expect(str_contains($unfolded, 'Ask for Miguel.\nATTENDEE:person@example.test'), 'Missing interview instructions.');
 expect(!str_contains($event, 'Confidential') && !str_contains($unfolded, "\nATTENDEE:"), 'Private notes or injected property.');
 echo "Interview checks passed.\n";
