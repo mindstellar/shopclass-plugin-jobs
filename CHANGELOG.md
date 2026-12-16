@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0-beta1
 
 - Added a searchable applicant board and shortlisting.
 - Added interview time zones, meeting links, calendar downloads and reminder emails.

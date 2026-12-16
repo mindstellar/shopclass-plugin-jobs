@@ -1,5 +1,7 @@
 # Jobs
 
+**1.0.0-beta1** · Tested on Shopclass 7.2.0.beta2.
+
 Jobs adds structured job listings and private applications to Shopclass classifieds. Employers can compare applicants, record interview details and keep private notes. Candidates can track their applications and withdraw them.
 
 ![Applicants grouped by hiring stage in Careers](assets/screenshot-1.jpg)
