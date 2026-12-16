@@ -2,7 +2,7 @@
 
 **1.0.0-beta1** · Tested on Shopclass 7.2.0.beta2.
 
-Jobs adds structured job listings and private applications to Shopclass classifieds. Employers can compare applicants, record interview details and keep private notes. Candidates can track their applications and withdraw them.
+Jobs adds job listings and private applications to Shopclass. Employers compare applicants, schedule interviews and keep private notes. Candidates track and withdraw applications.
 
 ![Applicants grouped by hiring stage in Careers](assets/screenshot-1.jpg)
 
@@ -69,7 +69,7 @@ Candidates can name up to 20 searches under **Saved** without subscribing to ale
 
 ## Privacy and removal
 
-Resumes are stored in the database. The default size limit is 2 MB. Choose 1–10 MB within the server limit. Files are kept indefinitely by default. A retention period of 30, 90, 180 or 365 days also applies to existing PDFs. Expired files become unavailable immediately and are deleted in batches. Application history stays available. Each application keeps its own copy. Changing a saved resume leaves earlier submissions intact.
+Resumes are stored in the database. The default size limit is 2 MB. Choose 1–10 MB within the server limit. Files are kept indefinitely by default. A retention period of 30, 90, 180 or 365 days also applies to existing PDFs. Expired files become unavailable immediately and are deleted in batches. Each application keeps its own copy, so changing a saved resume leaves earlier submissions intact.
 
 Only the candidate and the original employer who still owns the job can download the submitted resume. Candidates may withdraw before an offer or decline. Withdrawal removes employer access. Each candidate can apply once per job. Private hiring notes stay out of the candidate view and export.
 

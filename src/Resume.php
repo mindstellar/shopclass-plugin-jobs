@@ -200,7 +200,7 @@ final class Resume
         ), 'pk_i_id'));
     }
 
-    /** Existing callers save the default. The library passes 0 to add or a file ID to edit. */
+    /** Saves the candidate's default resume. */
     public static function save(int $candidateId, string $filename, string $pdfBytes): void
     {
         self::store($candidateId, null, '', ['s_filename' => $filename, 'b_pdf' => $pdfBytes]);
