@@ -21,6 +21,7 @@ jobs:
           php tests/applications.php
           php tests/interviews.php
           php tests/status-mail.php
+          php tests/structured-data.php
           git archive --format=zip --prefix=jobs/ -o "jobs_${version}.zip" HEAD -- index.php migrations src views assets languages LICENSE shopclass.json README.md CHANGELOG.md
           sha256sum jobs_*.zip > "jobs_${version}.zip.sha256"
 

@@ -84,6 +84,7 @@ php tests/listings.php
 php tests/applications.php
 php tests/interviews.php
 php tests/status-mail.php
+php tests/structured-data.php
 php tools/make-pot.php
 ```
 

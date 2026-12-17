@@ -25,7 +25,9 @@ use mindstellar\jobs\Resume;
 use mindstellar\jobs\SavedSearches;
 use mindstellar\jobs\Settings;
 use mindstellar\jobs\Listings;
+use mindstellar\jobs\StructuredData;
 use mindstellar\migration\MigrationRunner;
+use mindstellar\seo\event\ListingTypesCollecting;
 use mindstellar\user\role\event\UserRoleChanged;
 
 if (!defined('ABS_PATH')) {
@@ -111,6 +113,9 @@ Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static
 });
 
 Listings::register();
+if (class_exists(ListingTypesCollecting::class)) {
+    Container::root()->get(Dispatcher::class)->listen(ListingTypesCollecting::class, [StructuredData::class, 'register']);
+}
 Applications::register();
 Interviews::register();
 Pipeline::register();

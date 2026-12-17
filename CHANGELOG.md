@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Open jobs tell search engines they are a job (JobPosting) on Shopclass 7.3 or later.
+
 ## 1.0.0-beta1
 
 - Job fields, filters, closing dates, private PDF submissions and applicant tracking.
