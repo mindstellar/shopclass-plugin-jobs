@@ -82,4 +82,9 @@ check(StructuredData::node($facts, ['can_hire' => false] + $job, $today) === nul
 $hourly = StructuredData::node($facts, ['unit' => 'hour', 'low' => '24.75', 'high' => '35'] + $job, $today);
 check($hourly['baseSalary']['value']['minValue'] === 24.75 && $hourly['baseSalary']['value']['unitText'] === 'HOUR', 'Hourly pay wrong');
 
+check(isset($event->types()['job_posting']['claims']), 'The job type cannot claim a listing');
+check(StructuredData::claims($job), 'A job was not claimed');
+check(StructuredData::claims(['closed' => true] + $job), 'A closed job should still be claimed');
+check(!StructuredData::claims([]), 'A listing with no job details was claimed');
+
 echo "Job structured data passed.\n";

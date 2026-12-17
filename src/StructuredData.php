@@ -31,7 +31,22 @@ final class StructuredData
 
     public static function register(ListingTypesCollecting $event): void
     {
-        $event->add(self::TYPE, __('Job', 'jobs'), static fn (ListingFacts $facts): ?array => self::node($facts, Listings::get($facts->id)));
+        $event->add(
+            self::TYPE,
+            __('Job', 'jobs'),
+            static fn (ListingFacts $facts): ?array => self::node($facts, Listings::get($facts->id)),
+            static fn (ListingFacts $facts): bool => self::claims(Listings::get($facts->id))
+        );
+    }
+
+    /**
+     * A listing with job details belongs to this plugin, whatever the category says.
+     *
+     * @param array<string,mixed> $job
+     */
+    public static function claims(array $job): bool
+    {
+        return $job !== [];
     }
 
     /**
