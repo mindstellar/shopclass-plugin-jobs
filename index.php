@@ -13,8 +13,7 @@ Modes: classifieds
 */
 declare(strict_types=1);
 
-use mindstellar\container\Container;
-use mindstellar\event\Dispatcher;
+use mindstellar\boot\CoreServices;
 use mindstellar\database\Db;
 use mindstellar\jobs\Admin;
 use mindstellar\jobs\Applications;
@@ -105,7 +104,7 @@ osc_add_hook('register_user_roles', static function (): void {
     ]);
 });
 
-Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static function (UserRoleChanged $event): void {
+CoreServices::dispatcher()->listen(UserRoleChanged::class, static function (UserRoleChanged $event): void {
     if ($event->roleId() === Listings::EMPLOYER) {
         Employers::forget($event->userId());
         Listings::refreshVisibility();
@@ -114,7 +113,7 @@ Container::root()->get(Dispatcher::class)->listen(UserRoleChanged::class, static
 
 Listings::register();
 if (class_exists(ListingTypesCollecting::class)) {
-    Container::root()->get(Dispatcher::class)->listen(ListingTypesCollecting::class, [StructuredData::class, 'register']);
+    CoreServices::dispatcher()->listen(ListingTypesCollecting::class, [StructuredData::class, 'register']);
 }
 Applications::register();
 Interviews::register();
