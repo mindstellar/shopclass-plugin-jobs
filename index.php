@@ -3,7 +3,7 @@
 Plugin Name: Jobs
 Plugin URI: https://github.com/mindstellar/shopclass-plugin-jobs
 Description: Publish jobs with salary ranges and closing dates. Accept private applications and review candidates.
-Version: 1.0.0-beta1
+Version: 1.0.0
 Author: Mindstellar
 Author URI: https://mindstellar.com
 Short Name: jobs

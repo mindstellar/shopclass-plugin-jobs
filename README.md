@@ -1,6 +1,6 @@
 # Jobs
 
-**1.0.0-beta1** · Tested on Shopclass 7.2.0.beta2.
+**1.0.0** · Tested on Shopclass 7.2.
 
 Jobs adds job listings and private applications to Shopclass. Employers compare applicants, schedule interviews and keep private notes. Candidates track and withdraw applications.
 

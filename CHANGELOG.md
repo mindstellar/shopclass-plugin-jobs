@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+- First stable release.
+
 ## 1.0.0-beta1
 
 - Job fields, filters, closing dates, private PDF submissions and applicant tracking.
